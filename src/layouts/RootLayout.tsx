@@ -44,6 +44,7 @@ export function RootLayout() {
     // Initialize Lenis
     const lenis = new Lenis({
       autoRaf: true, // Let Lenis handle its own RAF
+      allowNestedScroll: true, // Allow drawers, modals, and submenus to scroll natively
     });
 
     // Synchronize ScrollTrigger with Lenis

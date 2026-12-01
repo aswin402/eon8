@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [3.10.5] - 2026-12-01
+
+### Fixed
+- **Mobile Menu Scroll Lock & Hidden Scrollbar (`Navbar.tsx`, `RootLayout.tsx`, `index.css`)**:
+  - Removed the visible vertical blue scrollbar inside the mobile navigation drawer by adding a `.no-scrollbar` utility in `src/index.css` and applying it to the mobile drawer `<nav>`.
+  - Fixed Lenis intercepting wheel/touch scrolling inside expanded mobile submenus (such as `Crypto`, `NFT`, and `Our Services`) by enabling `allowNestedScroll: true` in `RootLayout.tsx`, adding `data-lenis-prevent` + `overscroll-contain` + `touch-pan-y` + `h-[100dvh]` across the mobile drawer, desktop dropdowns, `CaptureModal.tsx`, `FloatingWidgets.tsx`, and the `ChatgptAdsAgencyPage.tsx` modal, and locking background body scroll while the mobile menu is open.
+
+---
+
 ## [3.10.4] - 2026-11-27
 
 ### Improved & Fixed

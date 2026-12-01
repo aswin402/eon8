@@ -232,6 +232,18 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
+    if (!isMobileMenuOpen) return undefined;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [isMobileMenuOpen]);
+
+  useEffect(() => {
     if (!isMobileMenuOpen && !activeDropdown) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -350,7 +362,10 @@ export function Navbar() {
                               : 'left-0 w-72'
                         }`}
                       >
-                        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl rounded-2xl p-5 text-left max-h-[75vh] overflow-y-auto custom-scrollbar">
+                        <div
+                          data-lenis-prevent
+                          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl rounded-2xl p-5 text-left max-h-[75vh] overflow-y-auto overscroll-contain custom-scrollbar"
+                        >
                           {item.isMega && item.megaSections ? (
                             <div className="grid grid-cols-3 gap-6">
                               {item.megaSections.map((section, sIdx) => (
@@ -510,11 +525,12 @@ export function Navbar() {
               role="dialog"
               aria-modal="true"
               aria-label="Mobile navigation"
+              data-lenis-prevent
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="fixed top-0 right-0 bottom-0 w-[min(90vw,24rem)] bg-white dark:bg-slate-950 border-l border-border z-50 p-5 sm:p-6 flex flex-col justify-between shadow-2xl lg:hidden"
+              className="fixed top-0 right-0 bottom-0 h-[100dvh] w-[min(90vw,24rem)] bg-white dark:bg-slate-950 border-l border-border z-50 p-5 sm:p-6 flex flex-col justify-between shadow-2xl lg:hidden"
             >
               <div className="flex flex-col min-h-0 flex-1">
                 <div className="flex items-center justify-between mb-6 shrink-0">
@@ -535,7 +551,10 @@ export function Navbar() {
                   </button>
                 </div>
 
-                <nav className="space-y-2 overflow-y-auto pr-1 custom-scrollbar flex-1">
+                <nav
+                  data-lenis-prevent
+                  className="space-y-2 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar min-h-0 flex-1 pb-4"
+                >
                   {NAV_ITEMS.map((item) => (
                     <div key={item.label} className="border-b border-border/50 pb-2">
                       <div className="flex items-center justify-between w-full">

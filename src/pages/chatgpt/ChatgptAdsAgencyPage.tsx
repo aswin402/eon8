@@ -875,7 +875,10 @@ export function ChatgptAdsAgencyPage() {
             if (e.target === e.currentTarget) setDialogMode(null);
           }}
         >
-          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto custom-scrollbar rounded-2xl bg-card text-foreground border border-border p-6 sm:p-8 shadow-2xl">
+          <div
+            data-lenis-prevent
+            className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain custom-scrollbar rounded-2xl bg-card text-foreground border border-border p-6 sm:p-8 shadow-2xl"
+          >
             <button
               type="button"
               aria-label="Close dialog"

@@ -251,3 +251,15 @@
 .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(253, 89, 0, 0.75);
 }
+
+/* Hide visible scrollbar while preserving touch & wheel scrolling (e.g. mobile menu drawer) */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
