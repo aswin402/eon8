@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [3.11.1] - 2026-12-04
+
+### Changed
+- Merged the `main` branch (Ashwin's 3.10.0 to 3.10.5, 27 Nov to 1 Dec) into `merge/backend-frontend`: restored headings, compressed images, mobile fixes, ChatGPT Ads redesign, compact menus, scrollbars, cursor, and live page titles and descriptions.
+- Where both branches changed the same thing:
+  - Favicon: kept the copy of the live eon8.com icon (3.11.0); removed the redrawn `favicon.svg` and `favicon-192x192.png` and their links. One `theme-color` instead of two.
+  - Default share image: the live `banner-1.jpg`; logo in the structured data: `Logo_bg-1.png` (from main).
+  - Footer: live typography (Palanquin Dark headings, Poppins links) with main's larger tap targets on links.
+  - Blog list description: still editable in the admin; its default is now the live text.
+  - Blog post "back" link: keeps the section's own address (/blog or /news) with main's larger tap target.
+  - Service pages: pages created in the admin keep working and now also show the bottom call-to-action form.
+  - Discord game marketing page: main's new card layout, with the WebP image.
+
+---
+
 ## [3.11.0] - 2026-11-28
 
 ### Added
@@ -21,7 +36,87 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [3.10.0] - 2026-11-27
+## [3.10.5] - 2026-12-01
+
+### Fixed
+- **Mobile Menu Scroll Lock & Hidden Scrollbar (`Navbar.tsx`, `RootLayout.tsx`, `index.css`)**:
+  - Removed the visible vertical blue scrollbar inside the mobile navigation drawer by adding a `.no-scrollbar` utility in `src/index.css` and applying it to the mobile drawer `<nav>`.
+  - Fixed Lenis intercepting wheel/touch scrolling inside expanded mobile submenus (such as `Crypto`, `NFT`, and `Our Services`) by enabling `allowNestedScroll: true` in `RootLayout.tsx`, adding `data-lenis-prevent` + `overscroll-contain` + `touch-pan-y` + `h-[100dvh]` across the mobile drawer, desktop dropdowns, `CaptureModal.tsx`, `FloatingWidgets.tsx`, and the `ChatgptAdsAgencyPage.tsx` modal, and locking background body scroll while the mobile menu is open.
+
+---
+
+## [3.10.4] - 2026-11-27
+
+### Improved & Fixed
+- **Minimal Brand Cursor (`NeonCursor.tsx`, `NeonCursor.css`)**:
+  - Removed the blurry `.cursor-glow` neon glob, heavy box-shadow glow, and white border ring around `.cursor-main`.
+  - Refined the cursor to a crisp `9px` solid `#FD5900` inner dot + subtle `28px` `1.5px` trailing outer ring.
+  - Added navbar awareness (`#site-header, header`): moving over the navbar cleanly fades out the outer ring (`opacity: 0`) and keeps only the crisp steady inner dot (no enlargement over nav items).
+- **Official EON8 Favicon Suite (`public/`, `index.html`)**:
+  - Replaced the leftover Vite purple SVG favicon with EON8's official orange `"8"` on midnight-navy mark across `favicon.svg`, `favicon.ico` (16/32/48px), `favicon-32x32.png`, `favicon-192x192.png`, `apple-touch-icon.png` (180×180), and exact live WordPress `/wp-content/uploads/2019/07/favicon.png`, plus `theme-color` (`#071124`) and `msapplication-TileImage`.
+- **Full Live `www.eon8.com` SEO & Metadata Parity (`index.html`, `PageSeo.tsx`, `build-seo-manifest.ts`, `server/seoApi.ts`, `server/seoManifest.ts`, `TestimonialsAndFaqSection.tsx`, 15 page/data modules)**:
+  - Synced exact live `<title>` and `<meta name="description">` across all React `<PageSeo>` pages (`Home`, `About`, `Contact`, `AI Agent`, `AI Video`, `Blog Hub`, `ChatGPT Ads Blog`, `ChatGPT Ads Education`), policy/service data modules (`privacy-policy-2`, `ads-amazon-marketing-agency`, `seo-services-funnel`, `d2c-branding-and-growth-agency`, `quora-com-complaint-removal`, `remove-complaints-from-google-search`, `remove-negative-reviews-back`, `whatsapp-marketing-services`), and `noIndex` on `ThankYouPage` & `NotFoundPage`.
+  - Downloaded live `/wp-content/uploads/2022/07/banner-1.jpg` (`1000×500`) as the default OG/Twitter share image.
+  - Upgraded both client-side (`PageSeo.tsx`) and server-side (`server/seoApi.ts`, `server/seoManifest.ts`) SEO output with Rank Math `robots` directives (`follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large`), `og:locale`, `og:site_name: Eon8`, `og:image:secure_url`, `og:image:alt`, `article:*` timestamps/section, `twitter:site` / `twitter:creator` (`@eon8digital`), site-wide Google/Facebook/DMCA verification tags, Chennai HQ `Place`/`PostalAddress`, `AboutPage`/`ContactPage` schema types, `WebSite` `SearchAction`, and automatic `FAQPage` JSON-LD in `FaqAccordionSection`.
+
+---
+
+## [3.10.3] - 2026-11-27
+
+### Improved
+- **Minimal EON8-Themed Global Scrollbars (`src/index.css`)**: Styled minimal, thin, rounded scrollbars (`5px` global / `4px` `.custom-scrollbar`) with transparent tracks, subtle EON8 blue/slate thumbs that shift to `#FD5900` on hover, zero arrow buttons, and Firefox fallback via `@supports not selector(::-webkit-scrollbar)`. Added `.custom-scrollbar` to modal and floating drawer scroll containers (`CaptureModal.tsx`, `FloatingWidgets.tsx`, `ChatgptAdsAgencyPage.tsx`).
+- **Compact Navbar Dropdowns (`Navbar.tsx`)**: Converted the 14-item `Crypto` dropdown into a clean 2-column grid (`w-[520px]`, `265px` tall — eliminating its tall vertical scrollbar), tightened mega-menu spacing (`NFT` `356px`, `Our Services` `495px`), and moved scroll clamping cleanly to the outer panel so all 5 menus render with `0` unnecessary vertical scrollbars across `1024px`–`1440px`.
+- **Refined ChatGPT Ads Hero (`ChatgptAdsAgencyPage.tsx`)**: Replaced the loud multi-color hero & oversized preview bezel with a restrained, editorial EON8 deep-navy hero and a compact monochrome preview card (`382px` tall, fitting comfortably above the fold at `1440×820`) plus unified `#0053C6` / `sky-400` + `#FD5900` brand accents across the page.
+
+---
+
+## [3.10.2] - 2026-11-27
+
+### Changed & Removed
+- **Removed ChatGPT Ads Pricing Section (`ChatgptAdsAgencyPage.tsx`)**: Removed the `"AI Visibility Packages — Start with 90 days."` pricing cards section (`₹9,900` / `₹19,900` / `₹12,000`), `#packages` anchor, and package dialog state so visitors convert via custom AI Visibility Audit or 30-Minute Strategy Call flows.
+- **Full EON8 AI Theme, Typography & Layout Alignment (`ChatgptAdsAgencyPage.tsx`, `ChatgptAdsSubPage.tsx`)**:
+  - Rebuilt `/chatgpt-ads-agency` with EON8's shared `ServiceHeroSection` (`theme="ai"`, studio glass interactive preview frame), indigo/cyan/`#FD5900` vertical tokens, `font-heading` / `font-body` typographic scale, `ProcessRoadmapSection`, `FaqAccordionSection`, `DiscoveryCallSection`, and `BottomCtaBanner`.
+  - Upgraded `/chatgpt-ads-agency/blog` and `/chatgpt-ads-agency/education` to EON8's 12-column editorial + sticky sidebar layout (inline `LeadCaptureCard` + EON8 AI hub navigation + `DiscoveryCallSection` + `BottomCtaBanner`), matching `AIAgentPage`, `AIVideoPage`, and `BlogPostPage` across Light and Dark modes.
+
+---
+
+## [3.10.1] - 2026-11-27
+
+### Fixed
+- **Full-Site Responsive & Mobile QA (`320px`, `375px`, `430px`, `768px`, `1024px`, `1150px`, `1280px`, `1440px`)**:
+  - **Short-Viewport Modal Scrollability (`CaptureModal.tsx`)**: Added `max-h-[92vh] overflow-y-auto overflow-x-hidden` so the consultation form never clips vertically on short mobile/landscape viewports (`320×568`, `375×667`), wrapped the captcha row cleanly on `320px`, and enlarged the Refresh Captcha icon button to `32×32px` with `aria-label`.
+  - **Mobile Drawer & Quick Contact Drawer (`Navbar.tsx`, `FloatingWidgets.tsx`)**: Replaced overshooting spring transitions with crisp `0.22s easeOut` slide transitions (preventing right-edge overshoot on `320px`/`375px`), added `Escape` key closing, `role="dialog" aria-modal="true"`, `aria-expanded` on mobile submenu toggles, `max-w-[calc(100vw-16px)] overflow-y-auto` on the quick contact drawer, upgraded mobile drawer phone/email tap targets to `min-h-[36px]`, and synced `useSiteSettings()` (`contact.phone`, `contact.whatsapp`, `contact.address`).
+  - **Mobile Tap Targets (`ContactPage.tsx`, `ChatgptAdsAgencyPage.tsx`, `ChatgptAdsSubPage.tsx`)**: Upgraded all `<24px` standalone links and service CTA buttons to `min-h-[36px] py-1.5` (`ContactPage` phone/email + responsive map height `h-[320px] sm:h-[420px] lg:h-[540px]`, `ChatgptAdsAgencyPage` mock ad CTA / phone trust strip / 4 Explore capability buttons + `useSiteSettings()`, and `ChatgptAdsSubPage` back link / anchor pills / 5 article links).
+  - **Narrow `320px` Forms, Tables & Pricing Polish (`LeadCaptureCard.tsx`, `TestimonialsAndFaqSection.tsx`, `PricingMatrixSection.tsx`, `AdminDashboardPage.tsx`)**: Adjusted dial-code column width (`94px` at `320px`), tightened `DiscoveryCallSection` Mon–Fri day grid spacing at `320px`, added a mobile-only `"Swipe →"` scroll hint above `PricingMatrixSection` tables, and wrapped the Admin Removed Baseline table in `overflow-x-auto`.
+
+---
+
+## [3.10.0] - 2026-11-27 (main: headings restored, images compressed)
+
+### Added & Restored
+- **100% Missing Headings Restored (`148/148` across all `57` URLs from the 25 Nov Gap Report)**:
+  - **High-Priority Pages (Tue 24 Nov)**: Restored complete sections, pricing tables, testimonials, and headings across `ads-amazon-marketing-agency.ts` (19 headings + pricing plans + 5 named client testimonials), `seo-services-funnel.ts` (12 headings + Before/After comparison + `10000/20000/30000 INR / Monthly` packages), `instagram-marketing-funnel.ts` (7 headings + `RS. 25000/35000/50000 Monthly` packages), `erp-software-development.ts` (7 headings), `whatsapp-marketing-services.ts` (15 headings including numbered `1.`–`10.` portfolio + Rich Media + Real Growth Metrics + How To Get Started + Quick Contact), `crm-software-development.ts`, `top-digital-marketing-agency-malaysia.ts` (4 headings + expanded copy), and `online-marketing-is-important-for-small-and-big-businesses-know-the-top-reasons-why.ts`.
+  - **Medium Content Gaps & Remaining Headings (Thu 26 Nov)**: Restored all missing pillar/step titles across 10 Crypto service pages (`CryptoSectionRenderer.tsx` + `crypto-pr-services.ts` + `crypto-kol-agency.ts`), 10 NFT/Discord pages (`discord-game-marketing-agency.ts`, `discord-moderation-services.ts`, `nft-collection-marketing.ts`, `nft-community-marketing.ts`, `nft-game-discord-marketing.ts`, `nft-pr-services.ts`, `nft-reddit-marketing.ts`, `nft-telegram-marketing.ts`, `nft-twitter-marketing.ts`, `nft-youtube-marketing.ts`), `PortfolioPages.tsx` (`case-study-hidden-secret`), `AIAgentPage.tsx`, `TwitterInfluencerPage.tsx`, `BlogListPage.tsx` (`POSTS_PER_PAGE = 21` so #19 YouTube & #20 LinkedIn guides display on page 1), and 24 service/package data modules (including `bottomCta` support in `OurServicesPage.tsx` + `types.ts` and named `items` testimonials in `TestimonialsAndFaqSection.tsx`).
+  - **Thin High-Gap Pages Expanded**: Added full FAQ sections and workflow roadmaps to `immersive-vr-marketing.ts`, `game-marketing-agency-video-mobile-gaming.ts`, `nft-influencer-marketing-agency.ts`, `remove-negative-reviews-back.ts`, `remove-complaints-from-google-search.ts`, `quora-com-complaint-removal.ts`, and `clean-negative-search-results-2.ts`.
+
+### Performance
+- **Existing Image Compression (`C22` / `F05`)**: Compressed 402 oversized PNG, JPG, JPEG, and animated GIF files in-place under `public/wp-content/uploads/` while preserving exact filenames, URLs, and alpha transparency — cutting `public/wp-content/uploads/` from `153 MB` down to `55 MB` (**99.1 MB saved**, `-72.1%` across raster images: PNG `-76.2%`, JPG `-60.4%`, `Effective-sms.gif` `-85.5%`, `insta-enquiry.gif` `-84.6%`).
+
+### Fixed
+- **Server-Side Service `og:image` Manifest (`scripts/build-seo-manifest.ts`)**: Fixed `hero?.image` lookup to read `hero?.mediaSrc || hero?.image || firstSplitImage`, raising custom `og:image` coverage in `dist/seo-manifest.json` from `2` to `68` pages.
+- **Mobile Tap Targets (`375px` QA)**: Added `min-h-[36px]` / vertical hit-area padding to footer links (`Footer.tsx`), homepage card/CTA links (`HomePage.tsx`), blog hub & post links (`BlogListPage.tsx`, `BlogPostPage.tsx`), feature cards (`FeatureGridSection.tsx`), case studies (`PortfolioPages.tsx`), and `ChatgptAdsAgencyPage.tsx` — eliminating baseline `<24px` tap-target warnings across all 308 routes.
+- **Frontend & Content Bugs Fixed**:
+  - Wired `useSiteSettings()` into the `HomePage.tsx` pre-footer CTA bar so admin contact settings update homepage phone/WhatsApp/email/address consistently with `Footer.tsx`.
+  - Fixed `"SPromote your P2E NFT game..."` wrong copy-paste CTA in `nft-instagram-marketing-agency.ts`.
+  - Fixed `"DEDICATED ACCOUUNT MANAGER"` typo in `ppc-packages.ts`.
+  - Fixed truncated `"Transforming Marketing with"` heading in `immersive-vr-marketing.ts`.
+  - Fixed malformed `"Real Estate"` / `"Industries We Serve"` cards jammed inside the service grid in `clean-negative-search-results.ts`.
+  - Fixed `"View our Works"` buttons opening the contact modal (`href: "#"`) instead of navigating to `/works` in `search-engine-marketing-service-chennai.ts` and `search-engine-optimization-services-chennai.ts`.
+  - Fixed leading `" — "` em-dash bug when `b.title` is empty in `TwitterInfluencerPage.tsx` and removed duplicate Unicode checkmarks/emojis in `game-marketing-agency-video-mobile-gaming.ts`.
+
+---
+
+## [3.10.0] - 2026-11-27 (merge/backend-frontend: editable pages, news and newsletters)
 
 ### Added
 - **Admin > Pages**: edit the content of 128 existing pages (services, packages, landing pages, crypto, NFT, influencer and policy pages) from a form built from each page's own content: text, rich text, lists, buttons, images from the media library and sections (add, remove, reorder, duplicate). Save as draft or publish, view history, reset to original.

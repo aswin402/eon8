@@ -65,7 +65,7 @@ export default function OurServicesPage({ slug }: OurServicesPageProps) {
 
 /** The landing-page layout (hero + sections). Also used by pages created in the admin. */
 export function ServicePageView({ slug, data }: { slug: string; data: ServicePageData }) {
-  const { theme: rawTheme, title, metaDesc, noIndex, hero, sections, disclaimer } = data;
+  const { theme: rawTheme, title, metaDesc, noIndex, hero, sections, bottomCta, disclaimer } = data;
   const theme = VERTICAL_THEMES[rawTheme] ? rawTheme : 'brand';
   const palette = VERTICAL_THEMES[theme];
   const firstSplitImage = sections.find((s) => s.type === 'split' && s.imageSrc);
@@ -243,10 +243,15 @@ export function ServicePageView({ slug, data }: { slug: string; data: ServicePag
                 key={idx}
                 theme={theme}
                 heading={section.heading}
-                testimonials={section.quotes.map((q) => ({
-                  quote: q,
-                  name: 'Verified EON8 Client',
-                }))}
+                subheading={section.subheading}
+                testimonials={
+                  section.items && section.items.length > 0
+                    ? section.items
+                    : (section.quotes || []).map((q) => ({
+                        quote: q,
+                        name: 'Verified EON8 Client',
+                      }))
+                }
               />
             );
 
@@ -263,7 +268,7 @@ export function ServicePageView({ slug, data }: { slug: string; data: ServicePag
                     </h2>
                     <Link
                       to="/blog"
-                      className="text-sm font-bold text-[#FD5900] hover:underline inline-flex items-center gap-1 no-underline"
+                      className="min-h-[36px] py-1.5 text-sm font-bold text-[#FD5900] hover:underline inline-flex items-center gap-1 no-underline"
                     >
                       <span>View All Articles</span>
                       <ArrowRight className="w-4 h-4" />
@@ -342,6 +347,10 @@ export function ServicePageView({ slug, data }: { slug: string; data: ServicePag
       {/* 3. Unified Bottom Consultation + Disclaimer */}
       <BottomCtaBanner
         theme={theme}
+        heading={bottomCta?.heading}
+        description={bottomCta?.description}
+        formHeading={bottomCta?.formHeading}
+        submitLabel={bottomCta?.submitLabel}
         disclaimer={disclaimer}
       />
     </div>

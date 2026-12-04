@@ -231,6 +231,30 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!isMobileMenuOpen) return undefined;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [isMobileMenuOpen]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen && !activeDropdown) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+        setActiveDropdown(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMobileMenuOpen, activeDropdown]);
+
   const isNavItemActive = (item: NavItem) => {
     if (pathname === item.href) return true;
     if (item.submenu?.some((s) => s.href === pathname)) return true;
@@ -343,35 +367,40 @@ export function Navbar() {
                         className={`absolute top-full pt-2 z-50 ${
                           item.isMega
                             ? 'left-4 right-4 xl:left-8 xl:right-8 mx-auto max-w-[1060px]'
-                            : 'left-0 w-72'
+                            : (item.submenu?.length ?? 0) > 7
+                              ? 'left-0 w-[520px] max-w-[calc(100vw-2rem)]'
+                              : 'left-0 w-72'
                         }`}
                       >
-                        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl rounded-2xl p-6 text-left">
+                        <div
+                          data-lenis-prevent
+                          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl rounded-2xl p-5 text-left max-h-[75vh] overflow-y-auto overscroll-contain custom-scrollbar"
+                        >
                           {item.isMega && item.megaSections ? (
                             <div className="grid grid-cols-3 gap-6">
                               {item.megaSections.map((section, sIdx) => (
                                 <div
                                   key={sIdx}
-                                  className="space-y-4 border-r border-slate-100 dark:border-slate-800 last:border-r-0 pr-3 last:pr-0"
+                                  className="space-y-3.5 border-r border-slate-100 dark:border-slate-800 last:border-r-0 pr-3 last:pr-0"
                                 >
                                   {section.subGroups ? (
                                     section.subGroups.map((group) => (
-                                      <div key={group.title} className="space-y-2 pb-2">
+                                      <div key={group.title} className="space-y-1.5 pb-1.5">
                                         {group.href ? (
                                           <Link
                                             to={group.href}
                                             onClick={() => setActiveDropdown(null)}
-                                            className="text-[14px] font-bold text-slate-900 dark:text-slate-100 hover:text-[#FD5900] transition-colors inline-flex items-center gap-1 group/title"
+                                            className="text-[13.5px] font-bold text-slate-900 dark:text-slate-100 hover:text-[#FD5900] transition-colors inline-flex items-center gap-1 group/title"
                                           >
                                             <span>{group.title}</span>
                                             <ArrowRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover/title:opacity-100 group-hover/title:translate-x-0 transition-all text-[#FD5900]" />
                                           </Link>
                                         ) : (
-                                          <h5 className="text-[14px] font-bold text-slate-900 dark:text-slate-100">
+                                          <h5 className="text-[13.5px] font-bold text-slate-900 dark:text-slate-100">
                                             {group.title}
                                           </h5>
                                         )}
-                                        <ul className="space-y-1">
+                                        <ul className="space-y-0.5">
                                           {group.items.map((subitem) => (
                                             <li key={subitem.name}>
                                               {renderLink(
@@ -385,24 +414,24 @@ export function Navbar() {
                                       </div>
                                     ))
                                   ) : (
-                                    <div className="space-y-2">
+                                    <div className="space-y-1.5">
                                       {section.href ? (
                                         <Link
                                           to={section.href}
                                           onClick={() => setActiveDropdown(null)}
-                                          className="text-[14px] font-bold text-slate-900 dark:text-slate-100 hover:text-[#FD5900] transition-colors inline-flex items-center gap-1 group/title"
+                                          className="text-[13.5px] font-bold text-slate-900 dark:text-slate-100 hover:text-[#FD5900] transition-colors inline-flex items-center gap-1 group/title"
                                         >
                                           <span>{section.title}</span>
                                           <ArrowRight className="w-3.5 h-3.5 opacity-0 -translate-x-1 group-hover/title:opacity-100 group-hover/title:translate-x-0 transition-all text-[#FD5900]" />
                                         </Link>
                                       ) : (
                                         section.title && (
-                                          <h5 className="text-[14px] font-bold text-slate-900 dark:text-slate-100">
+                                          <h5 className="text-[13.5px] font-bold text-slate-900 dark:text-slate-100">
                                             {section.title}
                                           </h5>
                                         )
                                       )}
-                                      <ul className="space-y-1 max-h-[60vh] overflow-y-auto custom-scrollbar pr-1">
+                                      <ul className="space-y-0.5">
                                         {section.items?.map((subitem) => (
                                           <li key={subitem.name}>
                                             {renderLink(
@@ -419,13 +448,19 @@ export function Navbar() {
                               ))}
                             </div>
                           ) : (
-                            <ul className="space-y-1.5 max-h-[65vh] overflow-y-auto custom-scrollbar">
+                            <ul
+                              className={
+                                (item.submenu?.length ?? 0) > 7
+                                  ? 'grid grid-cols-2 gap-x-5 gap-y-1'
+                                  : 'space-y-1'
+                              }
+                            >
                               {item.submenu?.map((subitem) => (
                                 <li key={subitem.name}>
                                   {renderLink(
                                     subitem.name,
                                     subitem.href,
-                                    'text-[13.5px] font-medium text-slate-600 dark:text-slate-300 hover:text-[#0053C6] dark:hover:text-blue-400 transition-colors block py-1 leading-snug'
+                                    'text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:text-[#0053C6] dark:hover:text-blue-400 transition-colors block py-1 leading-snug'
                                   )}
                                 </li>
                               ))}
@@ -497,11 +532,15 @@ export function Navbar() {
             />
 
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mobile navigation"
+              data-lenis-prevent
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="fixed top-0 right-0 bottom-0 w-[min(90vw,24rem)] bg-white dark:bg-slate-950 border-l border-border z-50 p-5 sm:p-6 flex flex-col justify-between shadow-2xl lg:hidden"
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="fixed top-0 right-0 bottom-0 h-[100dvh] w-[min(90vw,24rem)] bg-white dark:bg-slate-950 border-l border-border z-50 p-5 sm:p-6 flex flex-col justify-between shadow-2xl lg:hidden"
             >
               <div className="flex flex-col min-h-0 flex-1">
                 <div className="flex items-center justify-between mb-6 shrink-0">
@@ -531,7 +570,10 @@ export function Navbar() {
                   </button>
                 </div>
 
-                <nav className="space-y-2 overflow-y-auto pr-1 custom-scrollbar flex-1">
+                <nav
+                  data-lenis-prevent
+                  className="space-y-2 overflow-y-auto overscroll-contain touch-pan-y no-scrollbar min-h-0 flex-1 pb-4"
+                >
                   {NAV_ITEMS.map((item) => (
                     <div key={item.label} className="border-b border-border/50 pb-2">
                       <div className="flex items-center justify-between w-full">
@@ -549,6 +591,7 @@ export function Navbar() {
                           }
                           className="h-11 w-11 inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#FD5900]"
                           aria-label={`Toggle ${item.label} submenu`}
+                          aria-expanded={activeMobileSubmenu === item.label}
                         >
                           <ChevronDown
                             className={`w-4 h-4 transition-transform duration-200 ${
@@ -666,18 +709,28 @@ export function Navbar() {
                 </nav>
               </div>
 
-              <div className="border-t border-border pt-4 mt-4 space-y-2.5 text-xs text-slate-600 dark:text-slate-400 shrink-0">
+              <div className="border-t border-border pt-3 mt-4 space-y-1 text-xs text-slate-600 dark:text-slate-400 shrink-0">
                 <div className="flex items-center gap-2.5">
-                  <Phone className="w-4 h-4 text-[#FD5900]" />
-                  <a href={telHref(contact.phone)} className="hover:text-[#0053C6] font-medium">{contact.phone}</a>
+                  <Phone className="w-4 h-4 text-[#FD5900] shrink-0" />
+                  <a
+                    href={telHref(contact.phone)}
+                    className="inline-flex items-center min-h-[36px] py-1.5 hover:text-[#0053C6] font-medium"
+                  >
+                    {contact.phone}
+                  </a>
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <Mail className="w-4 h-4 text-[#0053C6]" />
-                  <a href={`mailto:${contact.email}`} className="hover:text-[#0053C6] font-medium">{contact.email}</a>
+                  <Mail className="w-4 h-4 text-[#0053C6] shrink-0" />
+                  <a
+                    href={`mailto:${contact.email}`}
+                    className="inline-flex items-center min-h-[36px] py-1.5 hover:text-[#0053C6] font-medium"
+                  >
+                    {contact.email}
+                  </a>
                 </div>
-                <div className="flex items-start gap-2.5">
+                <div className="flex items-start gap-2.5 pt-1">
                   <MapPin className="w-4 h-4 text-[#0053C6] shrink-0 mt-0.5" />
-                  <span>Mumbai, Hyderabad, Bangalore, Chennai</span>
+                  <span>{contact.address}</span>
                 </div>
               </div>
             </motion.div>

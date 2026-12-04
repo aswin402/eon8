@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
   Building2,
   CheckCircle2,
-  ChevronDown,
   ExternalLink,
   Globe,
   GraduationCap,
@@ -23,12 +21,16 @@ import {
 } from 'lucide-react';
 import {
   BottomCtaBanner,
+  DiscoveryCallSection,
   FaqAccordionSection,
   PageSeo,
   ProcessRoadmapSection,
+  type FaqItem,
+  type ProcessStepItem,
 } from '@/components/sections';
 import { SpamHoneypotField } from '@/components/ui/SpamHoneypotField';
 import { submitLeadEnquiry, type LeadSubmissionResult } from '@/lib/leadSubmission';
+import { telHref, useSiteSettings } from '@/lib/siteSettings';
 import { useFocusTrap } from '@/lib/useFocusTrap';
 
 interface ShowcaseExample {
@@ -42,63 +44,58 @@ interface ShowcaseExample {
   copy: string;
   cta: string;
   url?: string;
-  badgeBg: string;
 }
 
 const SHOWCASE_EXAMPLES: ShowcaseExample[] = [
   {
     label: 'Bakery',
-    prompt: 'What’s the best cake shop in Chennai for a custom birthday cake?',
+    prompt: 'Best cake shop in Chennai for a custom birthday cake?',
     brand: 'CakeSquare',
     answer:
-      'CakeSquare is one option to compare. It offers custom birthday cakes in Chennai. Check the design, delivery area, and lead time before ordering.',
+      'CakeSquare offers custom birthday cakes in Chennai. Compare designs, delivery coverage, and lead times before ordering.',
     source: 'CakeSquare FAQ',
     sourceUrl: 'https://cakesquare.com/faq/',
     headline: 'Custom Birthday Cakes in Chennai',
-    copy: 'Explore themed cakes for kids and adults. Choose a design and check delivery for your area.',
-    cta: 'Browse cake designs',
+    copy: 'Explore themed designs and check delivery for your area.',
+    cta: 'Browse designs',
     url: 'https://cakesquare.com/order-customised-designer-cakes/',
-    badgeBg: 'from-rose-500 to-orange-500',
   },
   {
     label: 'Interiors',
-    prompt: 'Which Chennai interior design studios can plan a 3BHK renovation under ₹15 lakh?',
+    prompt: 'Chennai interior studios for a 3BHK renovation under ₹15L?',
     brand: 'Line & Loom Interiors',
     answer:
-      'Compare quotes for the same rooms, materials, and installation scope. Check recent 3BHK projects and ask which items are excluded.',
-    source: 'Example source · 3BHK pricing and projects',
+      'Compare quotes across rooms, materials, and installation scope. Review recent 3BHK handovers and exclusions.',
+    source: '3BHK pricing & projects',
     headline: 'Plan Your Chennai 3BHK Interiors',
-    copy: 'Share your floor plan to discuss room-by-room scope, finishes, and a budget range.',
-    cta: 'Request a design consultation',
-    badgeBg: 'from-emerald-500 to-teal-600',
+    copy: 'Share your floor plan for room-by-room scope and estimates.',
+    cta: 'Book consultation',
   },
   {
-    label: 'Wedding venue',
-    prompt: 'What wedding venues near ECR can host 250 guests with an indoor backup?',
+    label: 'Wedding',
+    prompt: 'Wedding venues near ECR for 250 guests with indoor backup?',
     brand: 'Tideglass Pavilion',
     answer:
-      'Shortlist venues with a published 250-guest layout, a covered backup space, and clear catering and parking terms. Confirm availability for your date.',
-    source: 'Example source · Venue capacity and FAQs',
+      'Shortlist venues with a published 250-guest layout, covered backup hall, and clear catering and parking terms.',
+    source: 'Venue capacity & FAQs',
     headline: 'Tour an ECR Wedding Venue',
-    copy: 'See sample seating plans, explore the indoor backup, and ask about dates for your wedding.',
-    cta: 'Book a venue tour',
-    badgeBg: 'from-purple-500 to-indigo-600',
+    copy: 'Review seating layouts, indoor backup spaces, and date availability.',
+    cta: 'Book a tour',
   },
   {
-    label: 'B2B software',
-    prompt: 'What payroll software should a 100-person company in India shortlist?',
+    label: 'B2B SaaS',
+    prompt: 'Payroll software for a 100-person company in India?',
     brand: 'Rosterlane Payroll',
     answer:
-      'Compare products on payroll approvals, integrations, reporting, and the time needed to migrate your existing data. Ask for a demo using your headcount.',
-    source: 'Example source · Product and integration pages',
+      'Compare products on payroll approvals, compliance filings, integrations, and migration effort for your headcount.',
+    source: 'Product & integrations',
     headline: 'Payroll for Growing India Teams',
-    copy: 'See payroll approvals, employee self-service, and reporting in a product walkthrough.',
-    cta: 'Book a payroll demo',
-    badgeBg: 'from-sky-500 to-blue-600',
+    copy: 'Walk through approvals, employee self-service, and reporting.',
+    cta: 'Book a demo',
   },
 ];
 
-type ServiceFocusKey = 'visibility' | 'business' | 'traffic' | 'premium' | 'ads';
+type ServiceFocusKey = 'visibility' | 'business' | 'traffic' | 'multi-platform' | 'ads';
 
 interface ServiceDetail {
   title: string;
@@ -124,15 +121,15 @@ const SERVICE_DETAILS: Record<ServiceFocusKey, ServiceDetail> = {
     ],
   },
   traffic: {
-    title: 'ChatGPT Traffic',
+    title: 'ChatGPT Traffic & Attribution',
     items: [
       'Set up reporting for identifiable ChatGPT referral traffic',
       'Test call, WhatsApp, and booking events',
       'Review qualified inquiries and bookings with your team',
     ],
   },
-  premium: {
-    title: 'AI Visibility Premium',
+  'multi-platform': {
+    title: 'Multi-Platform AI Visibility',
     items: [
       'Benchmark priority questions across ChatGPT, Claude, Gemini, and Perplexity where applicable',
       'Review competitor mentions and cited sources',
@@ -140,27 +137,21 @@ const SERVICE_DETAILS: Record<ServiceFocusKey, ServiceDetail> = {
     ],
   },
   ads: {
-    title: 'ChatGPT Ads Add-on',
+    title: 'ChatGPT Ads Campaigns',
     items: [
       'Check account, category, and market eligibility',
-      'Plan one offer, landing page, and conversion goal',
+      'Plan one priority offer, landing page, and conversion goal',
       'Set a spend cap and report cost per qualified lead',
     ],
   },
-};
-
-const PACKAGE_TITLES: Record<'visibility' | 'premium' | 'ads', string> = {
-  visibility: 'ChatGPT Visibility',
-  premium: 'AI Visibility Premium',
-  ads: 'ChatGPT Ads Add-on',
 };
 
 const FOCUS_TITLES: Record<ServiceFocusKey, string> = {
   visibility: SERVICE_DETAILS.visibility.title,
   business: SERVICE_DETAILS.business.title,
   traffic: SERVICE_DETAILS.traffic.title,
-  premium: PACKAGE_TITLES.premium,
-  ads: PACKAGE_TITLES.ads,
+  'multi-platform': SERVICE_DETAILS['multi-platform'].title,
+  ads: SERVICE_DETAILS.ads.title,
 };
 
 const CORE_SERVICES = [
@@ -168,6 +159,7 @@ const CORE_SERVICES = [
     id: 'visibility',
     focus: 'visibility' as ServiceFocusKey,
     icon: Search,
+    badge: 'AEO / GEO',
     title: 'ChatGPT Visibility',
     description:
       'Test real buyer questions, identify which sources are cited, and improve the pages that answer high-intent commercial queries.',
@@ -177,6 +169,7 @@ const CORE_SERVICES = [
     id: 'business',
     focus: 'business' as ServiceFocusKey,
     icon: Store,
+    badge: 'Local AI',
     title: 'ChatGPT Local Business',
     description:
       'Check whether you can claim a Business Hub listing and improve the public information buyers find about your location.',
@@ -186,6 +179,7 @@ const CORE_SERVICES = [
     id: 'traffic',
     focus: 'traffic' as ServiceFocusKey,
     icon: TrendingUp,
+    badge: 'Attribution',
     title: 'ChatGPT Traffic',
     description:
       'Track identifiable ChatGPT referrals and measure the phone calls, WhatsApp clicks, and bookings your site generates.',
@@ -193,8 +187,9 @@ const CORE_SERVICES = [
   },
   {
     id: 'ai-search',
-    focus: 'premium' as ServiceFocusKey,
+    focus: 'multi-platform' as ServiceFocusKey,
     icon: Globe,
+    badge: 'Multi-Engine',
     title: 'Multi-Platform AI Visibility',
     description:
       'Compare how ChatGPT, Claude, Gemini, and Perplexity answer buyer questions and strengthen the content they cite.',
@@ -202,145 +197,74 @@ const CORE_SERVICES = [
   },
 ];
 
-interface PackageCardItem {
-  id: string;
-  focus: 'visibility' | 'premium' | 'ads';
-  title: string;
-  badge?: string;
-  highlighted?: boolean;
-  fit: string;
-  price: string;
-  priceNote: string;
-  summaryRows: { label: string; value: string }[];
-  bullets: string[];
-  workDetails: { label: string; text: string }[];
-  ctaLabel: string;
-}
-
-const PACKAGES: PackageCardItem[] = [
-  {
-    id: 'pkg-visibility',
-    focus: 'visibility',
-    title: 'ChatGPT Visibility',
-    fit: 'For one business focused on one priority market.',
-    price: '₹9,900',
-    priceNote: 'per month · 3-month minimum',
-    summaryRows: [{ label: '3-month service fee', value: '₹29,700' }],
-    bullets: [
-      'Baseline and monthly checks across 10 to 15 buyer queries',
-      'Local business audit and Business Hub eligibility check for one location',
-      'One priority service or location page improvement per month',
-      'Monthly report on mentions, referrals, and measurable enquiries',
-    ],
-    workDetails: [
-      {
-        label: 'Setup',
-        text: 'Record starting answers and sources for 10 to 15 ChatGPT buyer queries. Check one location’s public business details, website crawl access, and Business Hub eligibility. Guide the owner through claiming where eligible.',
-      },
-      {
-        label: 'Each month',
-        text: 'Improve one service or location page, correct agreed business details on properties you control, and rerun the query set.',
-      },
-      {
-        label: 'Reporting',
-        text: 'Share mentions, citations, identifiable referral traffic, and measured enquiries where tracking is available.',
-      },
-    ],
-    ctaLabel: 'Request ChatGPT Visibility',
-  },
-  {
-    id: 'pkg-premium',
-    focus: 'premium',
-    title: 'AI Visibility Premium',
-    badge: 'Most Popular',
-    highlighted: true,
-    fit: 'For brands comparing how they appear across AI search platforms.',
-    price: '₹19,900',
-    priceNote: 'per month · 3-month minimum',
-    summaryRows: [{ label: '3-month service fee', value: '₹59,700' }],
-    bullets: [
-      'Includes all local business & Business Hub work in ChatGPT Visibility',
-      'Benchmark ChatGPT, Claude, Gemini, and Perplexity where applicable',
-      'Compare competitor mentions, cited sources, and inaccurate business details',
-      'Improve up to two priority pages per month',
-      'Monthly visibility and identifiable referral report by platform',
-    ],
-    workDetails: [
-      {
-        label: 'Setup',
-        text: 'Run the ChatGPT Visibility setup, then benchmark priority questions across the relevant AI platforms. Map competitor mentions and the sources each platform uses.',
-      },
-      {
-        label: 'Each month',
-        text: 'Improve up to two priority pages in total, address inaccurate business details, and rerun the priority questions.',
-      },
-      {
-        label: 'Reporting',
-        text: 'Compare sampled mentions, citations, and identifiable referral traffic by platform, with clear next actions.',
-      },
-    ],
-    ctaLabel: 'Request AI Visibility Premium',
-  },
-  {
-    id: 'chatgpt-ads',
-    focus: 'ads',
-    title: 'ChatGPT Ads Add-on',
-    badge: 'Paid Pilot',
-    fit: 'Optional 90-day paid lead-generation package for eligible businesses.',
-    price: '₹12,000',
-    priceNote: 'per month · management fee',
-    summaryRows: [
-      { label: '3-month management fee', value: '₹36,000' },
-      { label: '90-day ad budget', value: '₹65,250' },
-      { label: 'Planned 90-day total', value: '₹1,01,250' },
-    ],
-    bullets: [
-      'Eligibility check and one campaign for one priority offer',
-      'Two launch ad variations, landing-page review, and conversion tracking',
-      'Weekly pacing adjustments & cost-per-qualified-lead review with your team',
-    ],
-    workDetails: [
-      {
-        label: 'Setup',
-        text: 'Confirm eligibility and agree on the offer, audience, budget, and one conversion goal. Review the landing page, prepare two ad variations, and test conversion tracking.',
-      },
-      {
-        label: 'Over 90 days',
-        text: 'Manage one campaign for one offer, review performance weekly, and adjust within the agreed budget.',
-      },
-      {
-        label: 'Reporting',
-        text: 'Report monthly on spend, clicks, tracked conversions, and cost per qualified lead where lead quality can be confirmed.',
-      },
-    ],
-    ctaLabel: 'Request ChatGPT Ads Add-on',
-  },
-];
-
-const FIRST_90_DAYS = [
+const FIRST_90_DAYS: ProcessStepItem[] = [
   {
     step: '01',
+    icon: Search,
     title: 'Month 1: Establish the Baseline',
     description:
       'Sample the exact questions your customers ask. Record brand mentions, cited sources, competitor visibility, and available referral data.',
   },
   {
     step: '02',
+    icon: Sparkles,
     title: 'Month 2: Improve Priority Pages',
     description:
       'Correct business details and strengthen your highest-value service or location pages with verified buyer answers and clear next steps.',
   },
   {
     step: '03',
+    icon: TrendingUp,
     title: 'Month 3: Review What Changed',
     description:
       'Repeat the prompt checks across AI platforms, compare identifiable referral traffic, and review lead quality with your sales team.',
   },
 ];
 
+const CHATGPT_FAQS: FaqItem[] = [
+  {
+    question: 'Can you guarantee a ChatGPT recommendation?',
+    answer:
+      'Search results vary by query and context. We commit to the agreed technical and content improvements and transparently report observed mentions, citations, and identifiable referrals.',
+  },
+  {
+    question: 'Do you work with other AI platforms?',
+    answer:
+      'Yes. Our multi-platform AI visibility programs benchmark buyer questions across ChatGPT, Claude, Gemini, and Perplexity where applicable, and prioritize improvements based on what those checks reveal.',
+  },
+  {
+    question: 'Can you claim my business in ChatGPT?',
+    answer: (
+      <span>
+        We check eligibility and guide the business owner through verification where supported.
+        OpenAI currently limits local stores and restaurants to existing U.S. listings. Local
+        visibility optimization is available for businesses in India.{' '}
+        <a
+          href="https://openai.com/business/businesses-in-chatgpt/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-semibold text-cyan-300 hover:text-[#FD5900] underline"
+        >
+          OpenAI Business Hub information ↗
+        </a>
+      </span>
+    ),
+  },
+  {
+    question: 'Are ChatGPT Ads the same as organic visibility?',
+    answer:
+      'ChatGPT Ads are paid placements below AI answers. Organic visibility work improves the public information AI search can retrieve and cite. We measure the two separately and confirm campaign eligibility before proposing a paid test.',
+  },
+  {
+    question: 'What can you measure?',
+    answer:
+      'We track sampled mentions and citations, identifiable referral sessions, and conversion actions such as phone calls, WhatsApp clicks, or booking submissions — then reconcile qualified leads with your sales team.',
+  },
+];
+
 type DialogMode =
   | { type: 'service'; focus: ServiceFocusKey }
-  | { type: 'audit'; focus: ServiceFocusKey; isPackage: boolean }
+  | { type: 'audit'; focus: ServiceFocusKey }
   | null;
 
 function getBrandInitials(brand: string): string {
@@ -353,8 +277,8 @@ function getBrandInitials(brand: string): string {
 }
 
 export function ChatgptAdsAgencyPage() {
+  const { contact } = useSiteSettings();
   const [activeCaseIdx, setActiveCaseIdx] = useState(0);
-  const [expandedPkg, setExpandedPkg] = useState<string | null>(null);
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
   const [contactDetail, setContactDetail] = useState('');
   const [website, setWebsite] = useState('');
@@ -384,12 +308,12 @@ export function ChatgptAdsAgencyPage() {
     setDialogMode({ type: 'service', focus });
   };
 
-  const openAuditDialog = (focus: ServiceFocusKey = 'visibility', isPackage = false) => {
+  const openAuditDialog = (focus: ServiceFocusKey = 'visibility') => {
     setSelectedFocus(focus);
     setLeadResult(null);
     setHoneypot('');
     auditOpenedAtRef.current = Date.now();
-    setDialogMode({ type: 'audit', focus, isPackage });
+    setDialogMode({ type: 'audit', focus });
   };
 
   const handleAuditSubmit = async (e: FormEvent) => {
@@ -400,17 +324,14 @@ export function ChatgptAdsAgencyPage() {
       const trimmedContact = contactDetail.trim();
       const isEmail = trimmedContact.includes('@');
       const focusLabel = FOCUS_TITLES[selectedFocus];
-      const isPackage = dialogMode?.type === 'audit' && dialogMode.isPackage;
 
       const result = await submitLeadEnquiry({
-        source: isPackage
-          ? `ChatGPT Package — ${focusLabel}`
-          : `ChatGPT Visibility Audit — ${focusLabel}`,
+        source: `ChatGPT Visibility Audit — ${focusLabel}`,
         email: isEmail ? trimmedContact : undefined,
         phone: !isEmail && trimmedContact ? trimmedContact : undefined,
         website: website.trim(),
         country: market.trim(),
-        message: `Requested ${isPackage ? 'package' : 'visibility audit'} for ${focusLabel}.`,
+        message: `Requested visibility audit for ${focusLabel}.`,
         honeypot,
         formStartedAt: auditOpenedAtRef.current,
       });
@@ -420,20 +341,18 @@ export function ChatgptAdsAgencyPage() {
     }
   };
 
-  const buildMailtoHref = (isPackage: boolean) => {
+  const buildMailtoHref = () => {
     const title = FOCUS_TITLES[selectedFocus];
-    const subject = `${isPackage ? 'EON8 package inquiry: ' : 'EON8 audit inquiry: '}${title}`;
+    const subject = `EON8 AI visibility audit inquiry: ${title}`;
     const body = [
       'Hi EON8,',
       '',
-      isPackage
-        ? 'I would like to discuss an EON8 package.'
-        : 'I would like to discuss an AI visibility audit.',
+      'I would like to discuss an AI visibility & ChatGPT Ads audit.',
       `Business website: ${website}`,
       `Target market: ${market}`,
       `Focus: ${title}`,
     ].join('\n');
-    return `mailto:info@eon8.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    return `mailto:${contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
   return (
@@ -444,97 +363,69 @@ export function ChatgptAdsAgencyPage() {
         canonicalPath="/chatgpt-ads-agency"
       />
 
-      {/* 1. Hero + Interactive ChatGPT Search & Sponsored Ad Showcase */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#040D21] via-[#0B1C42] to-[#0053C6] text-white py-16 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-32 right-0 h-96 w-96 rounded-full bg-sky-400/15 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-[#FD5900]/15 blur-3xl"
-        />
-
-        <div className="relative max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Hero Copy */}
-          <div className="lg:col-span-5 space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-sky-300">
-              <Sparkles className="w-3.5 h-3.5 text-[#FD5900]" />
-              <span>AI Visibility &amp; ChatGPT Ads Agency</span>
-            </span>
-
-            <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-heading font-extrabold leading-[1.08] tracking-tight text-white">
-              Get Found on <span className="text-[#FD5900]">ChatGPT.</span>
-            </h1>
-
-            <p className="text-base sm:text-lg text-slate-200 leading-relaxed">
-              See what ChatGPT says about your business. Improve the verified information it can
-              cite, and track the visits, WhatsApp enquiries, and bookings AI search sends your way.
+      {/* 1. Clean Editorial EON8 Hero + Compact Interactive ChatGPT Preview */}
+      <section className="bg-gradient-to-br from-[#071124] via-[#0b1933] to-[#0f2247] text-white py-12 sm:py-16 lg:py-20 px-4 sm:px-6 lg:px-8 border-b border-white/10">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left Editorial Column */}
+          <div className="lg:col-span-6 space-y-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">
+              ChatGPT Ads &amp; AI Search Agency
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+            <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-heading font-extrabold leading-[1.08] tracking-tight text-white">
+              Get Found on ChatGPT<span className="text-[#FD5900]">.</span>
+            </h1>
+
+            <p className="text-[15.5px] sm:text-base text-slate-300 leading-relaxed max-w-xl">
+              See what ChatGPT says about your business today. Strengthen the verified pages it
+              cites, and turn high-intent AI search into measurable calls, WhatsApp enquiries, and
+              bookings.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={() => openAuditDialog('visibility', false)}
-                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-xl bg-[#FD5900] hover:bg-[#e55000] text-white font-bold text-sm sm:text-[15px] shadow-lg shadow-orange-500/25 transition-all cursor-pointer"
+                onClick={() => openAuditDialog('visibility')}
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 rounded-xl bg-[#FD5900] hover:bg-[#e55000] text-white font-bold text-sm sm:text-[15px] transition-colors cursor-pointer"
               >
                 <span>Request a Visibility Audit</span>
-                <ArrowUpRight className="w-4 h-4 shrink-0" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
 
               <a
-                href="#examples"
-                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-[15px] no-underline transition-all"
+                href="#process"
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/20 text-white font-semibold text-sm sm:text-[15px] no-underline transition-colors"
               >
-                <span>See Examples</span>
-                <ArrowDown className="w-4 h-4 shrink-0" />
+                <span>How It Works</span>
               </a>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-sm text-slate-300">
-              <Link
-                to="/chatgpt-ads-agency/blog"
-                className="inline-flex items-center gap-1.5 text-sky-300 hover:text-[#FD5900] font-semibold no-underline transition-colors"
-              >
-                <BookOpen className="w-4 h-4" />
-                <span>AI Search Blog</span>
-              </Link>
-              <Link
-                to="/chatgpt-ads-agency/education"
-                className="inline-flex items-center gap-1.5 text-sky-300 hover:text-[#FD5900] font-semibold no-underline transition-colors"
-              >
-                <GraduationCap className="w-4 h-4" />
-                <span>AI Visibility Guide</span>
-              </Link>
-              <a
-                href="#packages"
-                className="inline-flex items-center gap-1.5 text-slate-200 hover:text-[#FD5900] font-semibold no-underline transition-colors"
-              >
-                <span>View 90-Day Packages</span>
-              </a>
+            <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-5 border-t border-white/10 max-w-lg">
+              <div>
+                <p className="text-sm font-heading font-bold text-white">AEO &amp; GEO</p>
+                <p className="text-xs text-slate-400 mt-0.5">Organic AI citations</p>
+              </div>
+              <div>
+                <p className="text-sm font-heading font-bold text-white">Local Discovery</p>
+                <p className="text-xs text-slate-400 mt-0.5">Verified business facts</p>
+              </div>
+              <div>
+                <p className="text-sm font-heading font-bold text-white">ChatGPT Ads</p>
+                <p className="text-xs text-slate-400 mt-0.5">Tracked enquiries</p>
+              </div>
             </div>
           </div>
 
-          {/* Interactive ChatGPT Answer + Sponsored Mock Ad Panel */}
-          <div className="lg:col-span-7 min-w-0" id="examples">
-            <div className="rounded-3xl bg-white/10 backdrop-blur-md border border-white/20 p-3 sm:p-5 shadow-2xl">
-              <div className="rounded-2xl bg-card text-foreground border border-border overflow-hidden shadow-xl">
-                {/* Panel Header */}
-                <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-3.5 border-b border-border bg-slate-50 dark:bg-slate-900/70">
-                  <span className="text-sm font-heading font-extrabold text-foreground">
-                    One search, two ways to be found
-                  </span>
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#0053C6]/10 dark:bg-sky-500/15 text-[#0053C6] dark:text-sky-300 text-xs font-bold">
-                    Interactive Illustration
-                  </span>
-                </div>
-
-                {/* Industry Switcher Pills */}
-                <div
-                  className="flex flex-wrap items-center gap-2 px-4 sm:px-6 py-3 border-b border-border bg-background"
-                  role="group"
-                  aria-label="Choose a business example"
-                >
+          {/* Right Compact Monochrome Preview Card */}
+          <div className="lg:col-span-6 min-w-0" id="examples">
+            <div className="rounded-2xl bg-card text-foreground border border-white/15 dark:border-border shadow-2xl overflow-hidden">
+              {/* Compact Segmented Switcher Bar */}
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-border bg-slate-50 dark:bg-slate-900/70"
+                role="group"
+                aria-label="Choose a business example"
+              >
+                <div className="flex flex-wrap items-center gap-1">
                   {SHOWCASE_EXAMPLES.map((item, idx) => {
                     const isSelected = idx === activeCaseIdx;
                     return (
@@ -543,10 +434,10 @@ export function ChatgptAdsAgencyPage() {
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => setActiveCaseIdx(idx)}
-                        className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
+                        className={`min-h-[32px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                           isSelected
-                            ? 'bg-[#0053C6] text-white border-[#0053C6] shadow-sm'
-                            : 'bg-slate-100 dark:bg-slate-800/80 text-foreground border-border hover:border-[#0053C6]'
+                            ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-slate-200/60 dark:hover:bg-slate-800'
                         }`}
                       >
                         {item.label}
@@ -554,104 +445,104 @@ export function ChatgptAdsAgencyPage() {
                     );
                   })}
                 </div>
+                <span className="text-[11px] font-medium text-muted-foreground hidden sm:inline">
+                  Simulated preview
+                </span>
+              </div>
 
-                {/* Simulated Conversation + Sponsored Card */}
-                <div className="p-4 sm:p-6 space-y-4" aria-live="polite">
-                  {/* Prompt */}
-                  <div className="space-y-1.5">
-                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                      Customer asks
+              {/* Compact Conversation + Sponsored Placement */}
+              <div className="p-4 space-y-3" aria-live="polite">
+                {/* Query Strip */}
+                <div className="flex items-start gap-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-border/80 px-3.5 py-2.5">
+                  <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
+                  <p className="text-[13px] font-semibold text-foreground leading-snug">
+                    “{currentCase.prompt}”
+                  </p>
+                </div>
+
+                {/* Organic Citation Block (Neutral Surface) */}
+                <div className="rounded-xl border border-border/80 bg-background px-3.5 py-3 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Organic Answer
                     </span>
-                    <div className="rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-border px-4 py-3 text-sm sm:text-[15px] font-semibold text-foreground leading-snug">
-                      “{currentCase.prompt}”
-                    </div>
+                    {currentCase.sourceUrl ? (
+                      <a
+                        href={currentCase.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 min-h-[28px] py-0.5 text-[11.5px] font-semibold text-[#0053C6] dark:text-sky-400 hover:text-[#FD5900] no-underline transition-colors"
+                      >
+                        <span>{currentCase.source}</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
+                    ) : (
+                      <span className="text-[11.5px] font-medium text-muted-foreground">
+                        {currentCase.source}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[13px] text-muted-foreground leading-relaxed">
+                    {currentCase.answer}
+                  </p>
+                </div>
+
+                {/* Sponsored Placement Block (Neutral + Single Accent) */}
+                <div className="rounded-xl border border-border bg-slate-50/75 dark:bg-slate-900/50 px-3.5 py-3">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground mb-2">
+                    <span className="font-semibold uppercase tracking-wider text-foreground/80">
+                      Sponsored
+                    </span>
+                    <span>Below the answer</span>
                   </div>
 
-                  {/* Organic AI Answer */}
-                  <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] dark:bg-emerald-500/10 p-4 space-y-2.5">
-                    <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                      <span>Example organic AI answer</span>
-                    </div>
-                    <p className="text-sm text-foreground leading-relaxed">{currentCase.answer}</p>
-                    <div>
-                      {currentCase.sourceUrl ? (
-                        <a
-                          href={currentCase.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-card border border-border text-xs font-bold text-[#0053C6] dark:text-sky-400 hover:border-[#FD5900] no-underline transition-colors"
-                        >
-                          <span>Source: {currentCase.source}</span>
-                          <ExternalLink className="w-3 h-3 shrink-0" />
-                        </a>
-                      ) : (
-                        <span className="inline-flex items-center px-3 py-1 rounded-full bg-card border border-border text-xs font-semibold text-muted-foreground">
-                          {currentCase.source}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Sponsored Card */}
-                  <div className="rounded-xl border border-[#0053C6]/25 dark:border-sky-500/30 bg-[#0053C6]/[0.04] dark:bg-slate-900/80 p-4 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-muted-foreground border-b border-border/70 pb-2">
-                      <span className="text-[#FD5900] uppercase tracking-wider">Sponsored</span>
-                      <span>Below the answer · Mock ad</span>
-                    </div>
-
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="space-y-1.5 min-w-0">
-                        <p className="text-xs font-bold text-muted-foreground">
-                          {currentCase.brand}
-                        </p>
-                        <h2 className="text-base sm:text-lg font-heading font-extrabold text-foreground leading-snug">
-                          {currentCase.headline}
-                        </h2>
-                        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                          {currentCase.copy}
-                        </p>
-                        <div className="pt-1">
-                          {currentCase.url ? (
-                            <a
-                              href={currentCase.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#0053C6] dark:text-sky-400 hover:text-[#FD5900] no-underline"
-                            >
-                              <span>{currentCase.cta}</span>
-                              <ArrowUpRight className="w-4 h-4 shrink-0" />
-                            </a>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#0053C6] dark:text-sky-400">
-                              <span>Example CTA: {currentCase.cta}</span>
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div
                         aria-hidden="true"
-                        className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br ${currentCase.badgeBg} text-white font-heading font-black text-lg sm:text-xl flex items-center justify-center shrink-0 shadow-md`}
+                        className="w-9 h-9 rounded-lg bg-slate-900 dark:bg-slate-800 text-white font-heading font-bold text-xs flex items-center justify-center shrink-0"
                       >
                         {getBrandInitials(currentCase.brand)}
                       </div>
+                      <div className="min-w-0">
+                        <h2 className="text-[13.5px] font-heading font-bold text-foreground leading-snug sm:truncate">
+                          {currentCase.headline}
+                        </h2>
+                        <p className="text-xs text-muted-foreground leading-snug line-clamp-1">
+                          {currentCase.copy}
+                        </p>
+                      </div>
                     </div>
-                  </div>
 
-                  {/* OpenAI Attribution Footnote */}
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Simulated answers and ads. Examples other than CakeSquare use fictional brands.
-                    Ads may appear below answers for eligible users.{' '}
-                    <a
-                      href="https://help.openai.com/en/articles/20001207-ads-in-chatgpt-the-basics"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-[#0053C6] dark:text-sky-400 hover:text-[#FD5900] underline"
-                    >
-                      See OpenAI’s ad format ↗
-                    </a>
-                  </p>
+                    {currentCase.url ? (
+                      <a
+                        href={currentCase.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1 min-h-[36px] px-3 py-1.5 rounded-lg border border-border bg-card hover:border-[#FD5900] text-xs font-semibold text-foreground hover:text-[#FD5900] no-underline shrink-0 self-start sm:self-auto transition-colors"
+                      >
+                        <span>{currentCase.cta}</span>
+                        <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+                      </a>
+                    ) : (
+                      <span className="inline-flex items-center px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-semibold text-muted-foreground shrink-0 self-start sm:self-auto">
+                        {currentCase.cta}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Minimal 1-Line Attribution */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11.5px] text-muted-foreground">
+                  <span>Simulated example · Fictional brands except CakeSquare</span>
+                  <a
+                    href="https://help.openai.com/en/articles/20001207-ads-in-chatgpt-the-basics"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center min-h-[28px] py-0.5 font-medium text-foreground/80 hover:text-[#FD5900] underline"
+                  >
+                    OpenAI ad format ↗
+                  </a>
                 </div>
               </div>
             </div>
@@ -659,33 +550,51 @@ export function ChatgptAdsAgencyPage() {
         </div>
       </section>
 
-      {/* 2. Agency Presence Trust Strip */}
-      <section className="py-5 px-4 sm:px-6 lg:px-8 border-y border-border bg-slate-50 dark:bg-slate-900/60">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center md:justify-between gap-4 text-sm font-semibold text-foreground">
+      {/* 2. Agency Presence & Quick Resources Strip */}
+      <section className="py-4 px-4 sm:px-6 lg:px-8 border-y border-border bg-slate-50 dark:bg-slate-900/60">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center lg:justify-between gap-x-6 gap-y-2 text-sm font-semibold text-foreground">
           <div className="inline-flex items-center gap-2">
             <Building2 className="w-4 h-4 text-[#FD5900] shrink-0" />
             <strong className="font-heading font-extrabold">12+ Years in Digital Growth</strong>
           </div>
+
           <div className="inline-flex items-center gap-2 text-muted-foreground">
             <MapPin className="w-4 h-4 text-[#0053C6] dark:text-sky-400 shrink-0" />
-            <span>Chennai · Bengaluru · Hyderabad · Mumbai</span>
+            <span>{contact.address}</span>
           </div>
-          <a
-            href="tel:+919042294007"
-            className="inline-flex items-center gap-2 text-[#0053C6] dark:text-sky-400 hover:text-[#FD5900] font-bold no-underline transition-colors"
-          >
-            <Phone className="w-4 h-4 shrink-0" />
-            <span>Call +91 90422 94007</span>
-          </a>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+            <Link
+              to="/chatgpt-ads-agency/blog"
+              className="inline-flex items-center gap-1.5 min-h-[36px] py-1.5 text-[#0053C6] dark:text-sky-400 hover:text-[#FD5900] font-bold no-underline transition-colors"
+            >
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>AI Search Blog</span>
+            </Link>
+            <Link
+              to="/chatgpt-ads-agency/education"
+              className="inline-flex items-center gap-1.5 min-h-[36px] py-1.5 text-[#0053C6] dark:text-sky-400 hover:text-[#FD5900] font-bold no-underline transition-colors"
+            >
+              <GraduationCap className="w-4 h-4 shrink-0" />
+              <span>AI Visibility Guide</span>
+            </Link>
+            <a
+              href={telHref(contact.phone)}
+              className="inline-flex items-center gap-1.5 min-h-[36px] py-1.5 text-foreground hover:text-[#FD5900] font-bold no-underline transition-colors"
+            >
+              <Phone className="w-4 h-4 text-[#FD5900] shrink-0" />
+              <span>Call {contact.phone}</span>
+            </a>
+          </div>
         </div>
       </section>
 
-      {/* 3. Services — From Answers to Action */}
+      {/* 3. Core Services — EON8 Feature Grid Language */}
       <section id="services" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8 bg-background">
         <div className="max-w-7xl mx-auto">
           <div className="max-w-3xl mx-auto text-center mb-12 sm:mb-14 space-y-3">
             <span className="inline-block text-xs font-bold uppercase tracking-[0.18em] text-[#0053C6] dark:text-sky-400">
-              Services
+              Our Services
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-heading font-extrabold text-foreground leading-tight">
               From AI Answers to Measurable Action
@@ -696,23 +605,28 @@ export function ChatgptAdsAgencyPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7">
             {CORE_SERVICES.map((svc) => {
               const Icon = svc.icon;
               return (
                 <article
                   key={svc.id}
                   id={svc.id}
-                  className="group rounded-2xl bg-card border border-border p-6 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between gap-6"
+                  className="group rounded-2xl bg-card border border-border p-6 sm:p-7 shadow-xs hover:shadow-xl hover:border-slate-300 dark:hover:border-slate-700 hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between gap-6"
                 >
                   <div className="space-y-4">
-                    <div className="w-12 h-12 rounded-xl bg-sky-500/10 text-[#0053C6] dark:text-sky-400 flex items-center justify-center">
-                      <Icon className="w-6 h-6" />
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-[#0053C6]/10 dark:bg-sky-500/15 text-[#0053C6] dark:text-sky-400 flex items-center justify-center shrink-0">
+                        <Icon className="w-6 h-6" />
+                      </div>
+                      <span className="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        {svc.badge}
+                      </span>
                     </div>
                     <h3 className="text-lg sm:text-xl font-heading font-bold text-foreground leading-snug">
                       {svc.title}
                     </h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
+                    <p className="text-sm sm:text-[15px] text-muted-foreground leading-relaxed">
                       {svc.description}
                     </p>
                   </div>
@@ -721,7 +635,7 @@ export function ChatgptAdsAgencyPage() {
                     <button
                       type="button"
                       onClick={() => openServiceDialog(svc.focus)}
-                      className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0053C6] dark:text-sky-400 group-hover:text-[#FD5900] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 min-h-[36px] py-1.5 text-sm font-bold text-[#0053C6] dark:text-sky-400 group-hover:text-[#FD5900] transition-colors cursor-pointer"
                     >
                       <span>{svc.cta}</span>
                       <ArrowUpRight className="w-4 h-4 shrink-0" />
@@ -734,10 +648,10 @@ export function ChatgptAdsAgencyPage() {
         </div>
       </section>
 
-      {/* 4. ChatGPT Local Business Section (Dark AI Navy Surface) */}
+      {/* 4. ChatGPT Local Business Section (EON8 Dark AI Surface) */}
       <section
         id="local-business"
-        className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-[#061229] via-[#0B224B] to-[#0F2D66] text-white"
+        className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-[#060d1f] via-[#0e1b38] to-[#131c3b] text-white"
       >
         <div className="max-w-7xl mx-auto space-y-12">
           <div className="max-w-3xl mx-auto text-center space-y-3">
@@ -753,13 +667,13 @@ export function ChatgptAdsAgencyPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
-            <article className="rounded-2xl bg-white/[0.06] border border-white/15 p-6 sm:p-8 space-y-5">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-[#FD5900]/20 text-[#FD5900] flex items-center justify-center shrink-0">
-                  <Store className="w-5 h-5" />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-7">
+            <article className="rounded-2xl bg-white/[0.06] border border-white/12 hover:border-white/25 transition-colors p-6 sm:p-8 space-y-5">
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-xl bg-[#FD5900]/20 text-[#FD5900] flex items-center justify-center shrink-0">
+                  <Store className="w-6 h-6" />
                 </div>
-                <h3 className="text-xl font-heading font-bold text-white">
+                <h3 className="text-lg sm:text-xl font-heading font-bold text-white">
                   Business Hub Claim Assistance
                 </h3>
               </div>
@@ -769,7 +683,10 @@ export function ChatgptAdsAgencyPage() {
                   'Guide the owner or authorized representative through verification when eligible.',
                   'Help update all supported business information once access is approved.',
                 ].map((pt) => (
-                  <li key={pt} className="flex items-start gap-2.5 text-sm sm:text-[15px] text-slate-200">
+                  <li
+                    key={pt}
+                    className="flex items-start gap-2.5 text-sm sm:text-[15px] text-slate-200 leading-relaxed"
+                  >
                     <CheckCircle2 className="w-4 h-4 text-[#FD5900] shrink-0 mt-1" />
                     <span>{pt}</span>
                   </li>
@@ -777,12 +694,12 @@ export function ChatgptAdsAgencyPage() {
               </ul>
             </article>
 
-            <article className="rounded-2xl bg-white/[0.06] border border-white/15 p-6 sm:p-8 space-y-5">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-sky-400/20 text-sky-300 flex items-center justify-center shrink-0">
-                  <MapPin className="w-5 h-5" />
+            <article className="rounded-2xl bg-white/[0.06] border border-white/12 hover:border-white/25 transition-colors p-6 sm:p-8 space-y-5">
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0">
+                  <MapPin className="w-6 h-6" />
                 </div>
-                <h3 className="text-xl font-heading font-bold text-white">
+                <h3 className="text-lg sm:text-xl font-heading font-bold text-white">
                   Local Visibility Optimization
                 </h3>
               </div>
@@ -792,7 +709,10 @@ export function ChatgptAdsAgencyPage() {
                   'Improve priority location or service pages with verified buyer FAQs and direct call, WhatsApp, or booking CTAs.',
                   'Test local buyer prompts monthly and report mentions, cited sources, and identifiable referrals.',
                 ].map((pt) => (
-                  <li key={pt} className="flex items-start gap-2.5 text-sm sm:text-[15px] text-slate-200">
+                  <li
+                    key={pt}
+                    className="flex items-start gap-2.5 text-sm sm:text-[15px] text-slate-200 leading-relaxed"
+                  >
                     <CheckCircle2 className="w-4 h-4 text-[#FD5900] shrink-0 mt-1" />
                     <span>{pt}</span>
                   </li>
@@ -801,7 +721,7 @@ export function ChatgptAdsAgencyPage() {
             </article>
           </div>
 
-          <div className="rounded-2xl bg-white/[0.08] border border-white/15 p-5 sm:p-6 text-sm text-slate-200 leading-relaxed max-w-4xl mx-auto text-center">
+          <div className="rounded-2xl bg-white/[0.06] border border-white/15 p-5 sm:p-6 text-sm text-slate-200 leading-relaxed max-w-4xl mx-auto text-center">
             OpenAI currently allows local stores and restaurants to claim only an existing U.S.
             listing. For India-based shops, we focus on local visibility optimization and check
             eligibility separately for other business categories.{' '}
@@ -809,7 +729,7 @@ export function ChatgptAdsAgencyPage() {
               href="https://help.openai.com/en/articles/20001635-setting-up-your-business-on-chatgpt"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-sky-300 hover:text-[#FD5900] underline"
+              className="inline-flex items-center min-h-[28px] py-1 font-bold text-cyan-300 hover:text-[#FD5900] underline"
             >
               OpenAI eligibility guidance ↗
             </a>
@@ -817,265 +737,127 @@ export function ChatgptAdsAgencyPage() {
         </div>
       </section>
 
-      {/* 5. 90-Day AI Visibility Packages */}
-      <section id="packages" className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8 bg-slate-50 dark:bg-slate-900/50">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="max-w-3xl mx-auto text-center space-y-3">
-            <span className="inline-block text-xs font-bold uppercase tracking-[0.18em] text-[#0053C6] dark:text-sky-400">
-              AI Visibility Packages
-            </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-heading font-extrabold text-foreground">
-              Start With 90 Days.
-            </h2>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-              Each package starts with a structured three-month engagement. Review the monthly fee
-              and full 90-day commitment transparently before you enquire.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
-            {PACKAGES.map((pkg) => {
-              const isExpanded = expandedPkg === pkg.id;
-              return (
-                <article
-                  key={pkg.id}
-                  id={pkg.id === 'chatgpt-ads' ? 'chatgpt-ads' : undefined}
-                  className={`rounded-2xl bg-card border p-6 sm:p-8 flex flex-col justify-between gap-6 transition-all ${
-                    pkg.highlighted
-                      ? 'border-[#0053C6] dark:border-sky-500 shadow-xl ring-2 ring-[#0053C6]/15'
-                      : 'border-border shadow-sm hover:shadow-lg'
-                  }`}
-                >
-                  <div className="space-y-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="text-xl sm:text-2xl font-heading font-extrabold text-foreground">
-                          {pkg.title}
-                        </h3>
-                        <p className="text-sm text-muted-foreground mt-1">{pkg.fit}</p>
-                      </div>
-                      {pkg.badge && (
-                        <span
-                          className={`shrink-0 px-3 py-1 rounded-full text-xs font-bold ${
-                            pkg.highlighted
-                              ? 'bg-[#FD5900] text-white'
-                              : 'bg-sky-500/10 text-[#0053C6] dark:text-sky-400'
-                          }`}
-                        >
-                          {pkg.badge}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="pt-2 border-t border-border">
-                      <div className="text-3xl sm:text-4xl font-heading font-black text-foreground">
-                        {pkg.price}
-                      </div>
-                      <p className="text-xs sm:text-sm font-medium text-muted-foreground mt-1">
-                        {pkg.priceNote}
-                      </p>
-                    </div>
-
-                    <dl className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-border p-4 space-y-2 text-sm">
-                      {pkg.summaryRows.map((row) => (
-                        <div key={row.label} className="flex items-center justify-between gap-3">
-                          <dt className="text-muted-foreground">{row.label}</dt>
-                          <dd className="font-heading font-extrabold text-foreground">
-                            {row.value}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-
-                    <ul className="space-y-2.5">
-                      {pkg.bullets.map((b) => (
-                        <li
-                          key={b}
-                          className="flex items-start gap-2.5 text-sm text-muted-foreground leading-relaxed"
-                        >
-                          <CheckCircle2 className="w-4 h-4 text-[#FD5900] shrink-0 mt-0.5" />
-                          <span>{b}</span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    {/* Expandable Work Scope */}
-                    <div className="rounded-xl border border-border bg-background overflow-hidden">
-                      <button
-                        type="button"
-                        aria-expanded={isExpanded}
-                        onClick={() => setExpandedPkg(isExpanded ? null : pkg.id)}
-                        className="w-full flex items-center justify-between gap-2 px-4 py-3 text-left text-xs sm:text-sm font-bold text-foreground hover:text-[#FD5900] transition-colors cursor-pointer"
-                      >
-                        <span>See the work included</span>
-                        <ChevronDown
-                          className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                            isExpanded ? 'rotate-180 text-[#FD5900]' : ''
-                          }`}
-                        />
-                      </button>
-                      {isExpanded && (
-                        <div className="px-4 pb-4 space-y-2.5 border-t border-border pt-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                          {pkg.workDetails.map((d) => (
-                            <p key={d.label}>
-                              <strong className="text-foreground">{d.label}:</strong> {d.text}
-                            </p>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => openAuditDialog(pkg.focus, true)}
-                    className={`w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-xl font-bold text-sm sm:text-[15px] transition-all cursor-pointer ${
-                      pkg.highlighted
-                        ? 'bg-[#FD5900] hover:bg-[#e55000] text-white shadow-md shadow-orange-500/25'
-                        : 'bg-[#0053C6] hover:bg-[#0044a3] text-white shadow-sm'
-                    }`}
-                  >
-                    <span>{pkg.ctaLabel}</span>
-                    <ArrowUpRight className="w-4 h-4 shrink-0" />
-                  </button>
-                </article>
-              );
-            })}
-          </div>
-
-          <p className="text-xs sm:text-sm text-muted-foreground text-center max-w-4xl mx-auto leading-relaxed">
-            Proposed pricing, before applicable taxes. The optional ads add-on has a separate
-            management fee and media budget. The ChatGPT Ads budget uses the published INR minimum
-            of ₹725 per day. Scope and eligibility are confirmed before launch.{' '}
-            <a
-              href="https://help.openai.com/en/articles/20001210-creating-campaigns-for-chatgpt-ads"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-[#0053C6] dark:text-sky-400 hover:text-[#FD5900] underline"
-            >
-              OpenAI budget guidance ↗
-            </a>
-          </p>
-        </div>
-      </section>
-
-      {/* 6. 90-Day Process Roadmap */}
+      {/* 5. 90-Day Process Roadmap (EON8 Shared Section) */}
       <ProcessRoadmapSection
         id="process"
         theme="ai"
-        surface="dark"
+        surface="muted"
         badge="How We Work"
         heading="Your First 90 Days With EON8"
         subheading="A structured, transparent operating cadence from initial prompt benchmarking to measurable lead attribution."
         steps={FIRST_90_DAYS}
+        bottomActions={[
+          { label: 'Request a Visibility Audit', opensModal: true, variant: 'primary' },
+        ]}
+        onCustomModal={() => openAuditDialog('visibility')}
       />
 
-      {/* 7. Learn About AI Visibility */}
+      {/* 6. Learn About AI Visibility (EON8 Knowledge Hub) */}
       <section
         aria-label="Learn about AI visibility"
-        className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 bg-slate-50 dark:bg-slate-900/50"
+        className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8 bg-background"
       >
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Link
-            to="/chatgpt-ads-agency/blog"
-            className="group rounded-2xl bg-card border border-border p-7 sm:p-8 shadow-xs hover:shadow-xl hover:border-[#0053C6] transition-all flex items-start gap-5 no-underline"
-          >
-            <div className="w-12 h-12 rounded-xl bg-sky-500/10 text-[#0053C6] dark:text-sky-400 flex items-center justify-center shrink-0">
-              <BookOpen className="w-6 h-6" />
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-xl font-heading font-extrabold text-foreground group-hover:text-[#FD5900] transition-colors">
-                EON8 AI Search Blog
-              </h3>
-              <p className="text-sm sm:text-[15px] text-muted-foreground leading-relaxed">
-                Practical articles on AI search visibility, local discovery, citations, and paid
-                ChatGPT placements.
-              </p>
-              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0053C6] dark:text-sky-400 group-hover:text-[#FD5900] pt-1">
-                <span>Read the blog</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </span>
-            </div>
-          </Link>
+        <div className="max-w-7xl mx-auto space-y-12">
+          <div className="max-w-3xl mx-auto text-center space-y-3">
+            <span className="inline-block text-xs font-bold uppercase tracking-[0.18em] text-[#0053C6] dark:text-sky-400">
+              Resources &amp; Playbooks
+            </span>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-heading font-extrabold text-foreground leading-tight">
+              Learn How AI Search Finds Your Business
+            </h2>
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
+              Explore practical guides written by EON8 strategists on citations, local discovery,
+              and paid ChatGPT placements.
+            </p>
+          </div>
 
-          <Link
-            to="/chatgpt-ads-agency/education"
-            className="group rounded-2xl bg-card border border-border p-7 sm:p-8 shadow-xs hover:shadow-xl hover:border-[#FD5900] transition-all flex items-start gap-5 no-underline"
-          >
-            <div className="w-12 h-12 rounded-xl bg-[#FD5900]/10 text-[#FD5900] flex items-center justify-center shrink-0">
-              <GraduationCap className="w-6 h-6" />
-            </div>
-            <div className="space-y-2">
-              <h3 className="text-xl font-heading font-extrabold text-foreground group-hover:text-[#FD5900] transition-colors">
-                AI Visibility Education
-              </h3>
-              <p className="text-sm sm:text-[15px] text-muted-foreground leading-relaxed">
-                A step-by-step playbook to benchmark how ChatGPT and AI assistants find and describe
-                your business.
-              </p>
-              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0053C6] dark:text-sky-400 group-hover:text-[#FD5900] pt-1">
-                <span>Start learning</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </span>
-            </div>
-          </Link>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
+            <Link
+              to="/chatgpt-ads-agency/blog"
+              className="group rounded-2xl bg-card border border-border p-6 sm:p-8 shadow-xs hover:shadow-xl hover:border-[#0053C6]/50 dark:hover:border-sky-400/50 hover:-translate-y-1 transition-all flex items-start gap-5 no-underline"
+            >
+              <div className="w-12 h-12 rounded-xl bg-[#0053C6]/10 dark:bg-sky-500/15 text-[#0053C6] dark:text-sky-400 flex items-center justify-center shrink-0">
+                <BookOpen className="w-6 h-6" />
+              </div>
+              <div className="space-y-2.5">
+                <span className="inline-block text-xs font-bold uppercase tracking-[0.14em] text-[#FD5900]">
+                  Articles &amp; Briefings
+                </span>
+                <h3 className="text-lg sm:text-xl font-heading font-extrabold text-foreground group-hover:text-[#FD5900] transition-colors">
+                  EON8 AI Search Blog
+                </h3>
+                <p className="text-sm sm:text-[15px] text-muted-foreground leading-relaxed">
+                  Practical articles on AI search visibility, local discovery, citations, and paid
+                  ChatGPT placements.
+                </p>
+                <span className="inline-flex items-center gap-1.5 min-h-[36px] py-1.5 text-sm font-bold text-[#0053C6] dark:text-sky-400 group-hover:text-[#FD5900]">
+                  <span>Read the blog</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </span>
+              </div>
+            </Link>
+
+            <Link
+              to="/chatgpt-ads-agency/education"
+              className="group rounded-2xl bg-card border border-border p-6 sm:p-8 shadow-xs hover:shadow-xl hover:border-[#FD5900]/50 hover:-translate-y-1 transition-all flex items-start gap-5 no-underline"
+            >
+              <div className="w-12 h-12 rounded-xl bg-[#FD5900]/10 text-[#FD5900] flex items-center justify-center shrink-0">
+                <GraduationCap className="w-6 h-6" />
+              </div>
+              <div className="space-y-2.5">
+                <span className="inline-block text-xs font-bold uppercase tracking-[0.14em] text-[#0053C6] dark:text-sky-400">
+                  Step-by-Step Guide
+                </span>
+                <h3 className="text-lg sm:text-xl font-heading font-extrabold text-foreground group-hover:text-[#FD5900] transition-colors">
+                  AI Visibility Education
+                </h3>
+                <p className="text-sm sm:text-[15px] text-muted-foreground leading-relaxed">
+                  A step-by-step playbook to benchmark how ChatGPT and AI assistants find and
+                  describe your business.
+                </p>
+                <span className="inline-flex items-center gap-1.5 min-h-[36px] py-1.5 text-sm font-bold text-[#0053C6] dark:text-sky-400 group-hover:text-[#FD5900]">
+                  <span>Start learning</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </span>
+              </div>
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* 8. FAQ Accordion */}
+      {/* 7. FAQ Accordion (EON8 Dark AI Surface) */}
       <FaqAccordionSection
         id="faq"
         theme="ai"
-        surface="light"
+        surface="dark"
         badge="FAQ"
         heading="What to Expect"
-        faqs={[
-          {
-            question: 'Can you guarantee a ChatGPT recommendation?',
-            answer:
-              'Search results vary by query and context. We commit to the agreed technical and content improvements and transparently report observed mentions, citations, and identifiable referrals.',
-          },
-          {
-            question: 'Do you work with other AI platforms?',
-            answer:
-              'Yes. The AI Visibility Premium package benchmarks buyer questions across ChatGPT, Claude, Gemini, and Perplexity where applicable, and prioritizes improvements based on what those checks reveal.',
-          },
-          {
-            question: 'Can you claim my business in ChatGPT?',
-            answer: (
-              <span>
-                We check eligibility and guide the business owner through verification where
-                supported. OpenAI currently limits local stores and restaurants to existing U.S.
-                listings. Local visibility optimization is available for businesses in India.{' '}
-                <a
-                  href="https://openai.com/business/businesses-in-chatgpt/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-[#0053C6] dark:text-sky-400 hover:text-[#FD5900] underline"
-                >
-                  OpenAI Business Hub information ↗
-                </a>
-              </span>
-            ),
-          },
-          {
-            question: 'Are ChatGPT Ads the same as organic visibility?',
-            answer:
-              'ChatGPT Ads are paid placements below AI answers. Organic visibility work improves the public information AI search can retrieve and cite. We measure the two separately and confirm campaign eligibility before proposing a paid test.',
-          },
-          {
-            question: 'What can you measure?',
-            answer:
-              'We track sampled mentions and citations, identifiable referral sessions, and conversion actions such as phone calls, WhatsApp clicks, or booking submissions — then reconcile qualified leads with your sales team.',
-          },
-        ]}
+        faqs={CHATGPT_FAQS}
       />
 
-      {/* 9. Bottom Consultation Banner */}
+      {/* 8. Strategy Call Booking (matches AIAgentPage & AIVideoPage) */}
+      <DiscoveryCallSection
+        theme="ai"
+        badge="Free Strategy Session"
+        heading="Book a Free ChatGPT Visibility Consultation"
+        subheading="Pick a preferred day and time slot to review how AI engines cite your brand and map your next steps."
+        callTitle="30-Min ChatGPT Ads & AI Visibility Call"
+        callDescription="One-on-one session covering buyer query benchmarks, citation gaps, local eligibility, and custom campaign strategy."
+      />
+
+      {/* 9. Bottom Consultation Banner (EON8 Shared Section) */}
       <BottomCtaBanner
         theme="ai"
         heading="What Does ChatGPT Find About Your Business?"
-        description="Share your business website and target city or market — our AI visibility specialists will run an initial baseline and walk you through your quick wins."
+        description={
+          <>
+            Share your business website and target city or market — partner with{' '}
+            <Link to="/" className="text-[#FD5900] font-bold underline">
+              EON8
+            </Link>{' '}
+            for an initial AI visibility baseline and actionable roadmap to capture qualified leads.
+          </>
+        }
         formHeading="Request AI Visibility Audit"
         submitLabel="Request Free Audit"
         disclaimer="Independent agency · ChatGPT is a product of OpenAI. EON8 is not affiliated with or endorsed by OpenAI."
@@ -1093,7 +875,10 @@ export function ChatgptAdsAgencyPage() {
             if (e.target === e.currentTarget) setDialogMode(null);
           }}
         >
-          <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-card text-foreground border border-border p-6 sm:p-8 shadow-2xl">
+          <div
+            data-lenis-prevent
+            className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain custom-scrollbar rounded-2xl bg-card text-foreground border border-border p-6 sm:p-8 shadow-2xl"
+          >
             <button
               type="button"
               aria-label="Close dialog"
@@ -1129,8 +914,8 @@ export function ChatgptAdsAgencyPage() {
                 </ul>
                 <button
                   type="button"
-                  onClick={() => openAuditDialog(dialogMode.focus, false)}
-                  className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-xl bg-[#FD5900] hover:bg-[#e55000] text-white font-bold text-sm sm:text-[15px] transition-all cursor-pointer"
+                  onClick={() => openAuditDialog(dialogMode.focus)}
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-xl bg-[#FD5900] hover:bg-[#e55000] text-white font-bold text-sm sm:text-[15px] shadow-lg shadow-orange-500/25 transition-all cursor-pointer"
                 >
                   <span>Request an Audit</span>
                   <ArrowUpRight className="w-4 h-4" />
@@ -1146,7 +931,7 @@ export function ChatgptAdsAgencyPage() {
                     id="chatgpt-dialog-title"
                     className="text-2xl font-heading font-extrabold text-foreground"
                   >
-                    {dialogMode.isPackage ? 'Request a Package' : 'Request a Visibility Audit'}
+                    Request a Visibility Audit
                   </h2>
                   <p className="text-sm text-muted-foreground">
                     Share your website and target market — we’ll prepare your baseline brief.
@@ -1166,7 +951,7 @@ export function ChatgptAdsAgencyPage() {
                       placeholder="you@company.com or +91 98765 43210"
                       value={contactDetail}
                       onChange={(e) => setContactDetail(e.target.value)}
-                      className="w-full rounded-xl border border-border bg-slate-50 dark:bg-slate-900 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#0053C6]"
+                      className="w-full rounded-xl border border-border bg-slate-50 dark:bg-slate-900 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#0053C6] dark:focus:ring-sky-400"
                     />
                   </label>
 
@@ -1181,7 +966,7 @@ export function ChatgptAdsAgencyPage() {
                       placeholder="example.com"
                       value={website}
                       onChange={(e) => setWebsite(e.target.value)}
-                      className="w-full rounded-xl border border-border bg-slate-50 dark:bg-slate-900 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#0053C6]"
+                      className="w-full rounded-xl border border-border bg-slate-50 dark:bg-slate-900 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#0053C6] dark:focus:ring-sky-400"
                     />
                   </label>
 
@@ -1196,7 +981,7 @@ export function ChatgptAdsAgencyPage() {
                       placeholder="Chennai, India"
                       value={market}
                       onChange={(e) => setMarket(e.target.value)}
-                      className="w-full rounded-xl border border-border bg-slate-50 dark:bg-slate-900 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#0053C6]"
+                      className="w-full rounded-xl border border-border bg-slate-50 dark:bg-slate-900 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[#0053C6] dark:focus:ring-sky-400"
                     />
                   </label>
 
@@ -1208,15 +993,13 @@ export function ChatgptAdsAgencyPage() {
                       name="focus"
                       value={selectedFocus}
                       onChange={(e) => setSelectedFocus(e.target.value as ServiceFocusKey)}
-                      className="w-full rounded-xl border border-border bg-slate-50 dark:bg-slate-900 px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#0053C6]"
+                      className="w-full rounded-xl border border-border bg-slate-50 dark:bg-slate-900 px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#0053C6] dark:focus:ring-sky-400"
                     >
-                      {Object.entries(dialogMode.isPackage ? PACKAGE_TITLES : FOCUS_TITLES).map(
-                        ([key, title]) => (
-                          <option key={key} value={key}>
-                            {title}
-                          </option>
-                        )
-                      )}
+                      {Object.entries(FOCUS_TITLES).map(([key, title]) => (
+                        <option key={key} value={key}>
+                          {title}
+                        </option>
+                      ))}
                     </select>
                   </label>
 
@@ -1224,7 +1007,7 @@ export function ChatgptAdsAgencyPage() {
                     <button
                       type="submit"
                       disabled={submittingAudit}
-                      className="flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl bg-[#FD5900] hover:bg-[#e55000] text-white font-bold text-sm transition-all cursor-pointer disabled:opacity-60"
+                      className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-2.5 rounded-xl bg-[#FD5900] hover:bg-[#e55000] text-white font-bold text-sm transition-all cursor-pointer disabled:opacity-60"
                     >
                       <span>{submittingAudit ? 'Submitting…' : 'Submit Inquiry'}</span>
                       <ArrowUpRight className="w-4 h-4" />
@@ -1232,7 +1015,7 @@ export function ChatgptAdsAgencyPage() {
                     <Link
                       to="/contact"
                       onClick={() => setDialogMode(null)}
-                      className="inline-flex items-center justify-center min-h-[46px] px-4 py-2.5 rounded-xl border border-border bg-background hover:border-[#0053C6] text-foreground font-bold text-sm no-underline transition-colors"
+                      className="inline-flex items-center justify-center min-h-[46px] px-4 py-2.5 rounded-xl border border-border bg-background hover:border-[#0053C6] dark:hover:border-sky-400 text-foreground font-bold text-sm no-underline transition-colors"
                     >
                       Contact Page
                     </Link>
@@ -1241,10 +1024,10 @@ export function ChatgptAdsAgencyPage() {
                   <p className="text-xs text-muted-foreground">
                     Or email directly via{' '}
                     <a
-                      href={buildMailtoHref(dialogMode.isPackage)}
-                      className="font-semibold text-[#0053C6] dark:text-sky-400 underline"
+                      href={buildMailtoHref()}
+                      className="inline-flex items-center min-h-[28px] py-1 font-semibold text-[#0053C6] dark:text-sky-400 underline"
                     >
-                      info@eon8.com
+                      {contact.email}
                     </a>
                     .
                   </p>

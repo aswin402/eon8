@@ -14,7 +14,7 @@ export const POST_TYPES: Record<
     intro: 'in-depth articles covering SEO, AI Agents, Performance Marketing, Reputation Management, and Web3 growth.',
     seoTitle: 'Digital Marketing Blogs & Social Media Blogs Provider in Chennai',
     seoDescription:
-      'Stay updated with the latest news, events, and other interesting information on Digital Marketing, AI Agents, SEO, Social Media, and Web3 from Eon8.',
+      'Stay updated with the latest news, events, and other interesting information on Digital Marketing, Amazon Advertising, Web Development, ORM and much more!',
   },
   news: {
     label: 'News',

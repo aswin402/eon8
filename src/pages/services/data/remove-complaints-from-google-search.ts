@@ -5,7 +5,7 @@ export const removeComplaintsFromGoogleSearchData: ServicePageData = {
   theme: 'brand',
   title: 'Remove Complaints from Google Search - Eon8',
   metaDesc:
-    'Does negative perception of your brand affect your business and growth? EON8 offers reliable Google search complaint removal service at a reasonable price.',
+    'Does negative perception of your brand affects your business and growth? EON8 offers reliable Google search complaint removal service at a reasonable price.',
   hero: {
     badge: 'Google SERP & Complaint Mitigation',
     heading: 'Remove Complaints from Google Search Results',
@@ -130,6 +130,44 @@ export const removeComplaintsFromGoogleSearchData: ServicePageData = {
             'Strengthening verified customer reviews and 5-star feedback pipelines to protect long-term conversion rates.',
           href: '/reputation-management-services',
           ctaLabel: 'Reputation Management',
+        },
+      ],
+    },
+    {
+      type: 'faq',
+      heading: 'Google Complaint Removal FAQs',
+      faqs: [
+        {
+          question: 'How does EON8 remove complaints from Google Search results?',
+          answerParagraphs: [
+            [
+              'We start with a full SERP audit to identify which complaint URLs qualify for direct source or Google policy de-indexing, while simultaneously building authoritative owned and third-party brand assets to push stubborn links off Page 1.',
+            ],
+          ],
+        },
+        {
+          question: 'Are your Google complaint suppression methods safe and white-hat?',
+          answerParagraphs: [
+            [
+              'Yes. Every campaign follows strict white-hat SEO, PR, and platform-compliant takedown protocols so your brand gains durable, penalty-free search protection.',
+            ],
+          ],
+        },
+        {
+          question: 'How long does it take to push negative complaint links off Page 1?',
+          answerParagraphs: [
+            [
+              'Direct policy removals can resolve in 2–4 weeks. Competitive Page-1 suppression typically delivers visible ranking shifts within 60–90 days depending on the authority of the complaint domain.',
+            ],
+          ],
+        },
+        {
+          question: 'Do you keep client ORM engagements strictly confidential?',
+          answerParagraphs: [
+            [
+              'Absolutely. All ORM audits, takedown submissions, and suppression roadmaps are handled under strict NDA confidentiality.',
+            ],
+          ],
         },
       ],
     },

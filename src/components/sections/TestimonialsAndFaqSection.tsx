@@ -98,9 +98,9 @@ export function TestimonialsSection({
                       />
                     )}
                     <div>
-                      <div className="text-sm font-heading font-bold text-foreground">
+                      <h3 className="text-sm font-heading font-bold text-foreground">
                         {t.name || 'Verified Partner'}
-                      </div>
+                      </h3>
                       {t.role && (
                         <div className="text-xs text-muted-foreground">{t.role}</div>
                       )}
@@ -110,7 +110,7 @@ export function TestimonialsSection({
                   {t.caseStudyHref && (
                     <Link
                       to={t.caseStudyHref}
-                      className={`inline-flex items-center gap-1 text-xs font-bold no-underline ${palette.accentText}`}
+                      className={`inline-flex items-center gap-1 min-h-[36px] py-1.5 text-xs font-bold no-underline ${palette.accentText}`}
                     >
                       <span>{t.caseStudyLabel || 'Case Study'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -172,6 +172,18 @@ interface FaqAccordionSectionProps {
   surface?: 'light' | 'muted' | 'dark';
 }
 
+function faqAnswerToText(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(faqAnswerToText).join(' ');
+  if (node && typeof node === 'object' && 'props' in node) {
+    const props = (node as { props?: { children?: ReactNode } }).props;
+    return faqAnswerToText(props?.children);
+  }
+  return '';
+}
+
+const FAQ_JSONLD_ID = 'eon8-faq-jsonld';
+
 export function FaqAccordionSection({
   id,
   badge = 'FAQ',
@@ -183,6 +195,42 @@ export function FaqAccordionSection({
 }: FaqAccordionSectionProps) {
   const palette = VERTICAL_THEMES[theme];
   const [openIdx, setOpenIdx] = useState<number | null>(0);
+
+  useEffect(() => {
+    const entries = faqs
+      .map((f) => ({
+        question: f.question.trim(),
+        answer: faqAnswerToText(f.answer).replace(/\s+/g, ' ').trim(),
+      }))
+      .filter((f) => f.question && f.answer);
+
+    if (!entries.length) return undefined;
+
+    let script = document.getElementById(FAQ_JSONLD_ID) as HTMLScriptElement | null;
+    if (!script) {
+      script = document.createElement('script');
+      script.id = FAQ_JSONLD_ID;
+      script.type = 'application/ld+json';
+      document.head.appendChild(script);
+    }
+    script.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: entries.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.answer,
+        },
+      })),
+    });
+
+    return () => {
+      document.getElementById(FAQ_JSONLD_ID)?.remove();
+    };
+  }, [faqs]);
+
   if (!faqs.length) return null;
 
   const isDark = surface === 'dark';
@@ -404,7 +452,7 @@ export function DiscoveryCallSection({
                     setName('');
                     setEmail('');
                   }}
-                  className="mt-2 text-xs font-bold text-[#0053C6] dark:text-sky-400 underline cursor-pointer"
+                  className="mt-2 inline-flex items-center min-h-[36px] py-1.5 text-xs font-bold text-[#0053C6] dark:text-sky-400 underline cursor-pointer"
                 >
                   Schedule another time
                 </button>
@@ -416,13 +464,13 @@ export function DiscoveryCallSection({
                   <span className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
                     Select Preferred Day
                   </span>
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
                     {DAYS.map((day) => (
                       <button
                         key={day}
                         type="button"
                         onClick={() => setSelectedDay(day)}
-                        className={`py-2.5 rounded-xl text-sm font-bold border transition-colors cursor-pointer ${
+                        className={`px-1 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer ${
                           selectedDay === day
                             ? 'bg-[#0053C6] text-white border-[#0053C6]'
                             : 'bg-slate-50 dark:bg-slate-800/80 text-foreground border-border hover:border-[#0053C6]'
