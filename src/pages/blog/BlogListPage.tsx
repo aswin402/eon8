@@ -7,6 +7,11 @@ import {
   resolveCategorySlug,
   useBlogCmsStore,
 } from '@/lib/cms/blogStore';
+import { resolveAuthorArchive, resolveTagArchive } from './blogArchives';
+
+interface BlogListPageProps {
+  categorySlugOverride?: string;
+}
 
 const POSTS_PER_PAGE = 21;
 
@@ -37,8 +42,19 @@ function buildPaginationItems(current: number, total: number): (number | 'dots')
   return out;
 }
 
-export function BlogListPage() {
-  const { pageNum, categorySlug } = useParams<{ pageNum?: string; categorySlug?: string }>();
+export function BlogListPage({ categorySlugOverride }: BlogListPageProps = {}) {
+  const {
+    pageNum,
+    categorySlug: paramCategorySlug,
+    tagSlug,
+    authorSlug,
+  } = useParams<{
+    pageNum?: string;
+    categorySlug?: string;
+    tagSlug?: string;
+    authorSlug?: string;
+  }>();
+  const categorySlug = categorySlugOverride || paramCategorySlug;
   const [searchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -61,6 +77,12 @@ export function BlogListPage() {
     return null;
   }, [categorySlug, queryCategory, categories]);
 
+  const activeTag = useMemo(() => (tagSlug ? resolveTagArchive(tagSlug) : null), [tagSlug]);
+  const activeAuthor = useMemo(
+    () => (authorSlug ? resolveAuthorArchive(authorSlug) : null),
+    [authorSlug]
+  );
+
   const featuredPosts = useMemo(
     () => publishedPosts.filter((p) => p.featured).slice(0, 3),
     [publishedPosts]
@@ -68,24 +90,44 @@ export function BlogListPage() {
 
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return publishedPosts.filter((post) => {
-      if (activeCategoryName) {
+    let base = publishedPosts;
+
+    if (activeCategoryName) {
+      base = base.filter((post) => {
         const cats = post.categories?.length ? post.categories : [post.category];
-        if (!cats.some((c) => c.toLowerCase() === activeCategoryName.toLowerCase())) {
-          return false;
-        }
-      }
-      if (q) {
+        return cats.some((c) => c.toLowerCase() === activeCategoryName.toLowerCase());
+      });
+    } else if (activeTag) {
+      const kws = activeTag.keywords;
+      const scored = base
+        .map((post) => {
+          const hay = `${post.title} ${post.excerpt} ${post.slug} ${post.category} ${(post.categories || []).join(' ')}`.toLowerCase();
+          const score = kws.reduce((acc, kw) => (hay.includes(kw) ? acc + 1 : acc), 0);
+          return { post, score };
+        })
+        .filter((x) => x.score > 0)
+        .sort((a, b) => b.score - a.score);
+      base = scored.length > 0 ? scored.map((x) => x.post) : publishedPosts.slice(0, 12);
+    } else if (activeAuthor) {
+      const authorMatches = base.filter((post) => {
+        const a = (post.author || '').toLowerCase();
         return (
-          post.title.toLowerCase().includes(q) ||
-          post.excerpt.toLowerCase().includes(q) ||
-          post.category.toLowerCase().includes(q) ||
-          post.author.toLowerCase().includes(q)
+          a.includes(activeAuthor.name.toLowerCase()) ||
+          a.includes(activeAuthor.slug.replace(/-/g, ' '))
         );
-      }
-      return true;
-    });
-  }, [publishedPosts, activeCategoryName, searchQuery]);
+      });
+      base = authorMatches.length > 0 ? authorMatches : publishedPosts;
+    }
+
+    if (!q) return base;
+    return base.filter(
+      (post) =>
+        post.title.toLowerCase().includes(q) ||
+        post.excerpt.toLowerCase().includes(q) ||
+        post.category.toLowerCase().includes(q) ||
+        post.author.toLowerCase().includes(q)
+    );
+  }, [publishedPosts, activeCategoryName, activeTag, activeAuthor, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPosts.length / POSTS_PER_PAGE));
   const parsedPage = pageNum ? parseInt(pageNum, 10) : 1;
@@ -105,36 +147,64 @@ export function BlogListPage() {
     if (categorySlug) {
       return page === 1 ? `/category/${categorySlug}` : `/category/${categorySlug}/page/${page}`;
     }
+    if (tagSlug) {
+      return page === 1 ? `/tag/${tagSlug}` : `/tag/${tagSlug}/page/${page}`;
+    }
+    if (authorSlug) {
+      return page === 1 ? `/author/${authorSlug}` : `/author/${authorSlug}/page/${page}`;
+    }
     if (queryCategory) {
       return `/blog?category=${encodeURIComponent(queryCategory)}`;
     }
     return page === 1 ? '/blog' : `/blog/page/${page}`;
   };
 
+  const hasActiveFilter = Boolean(activeCategoryName || activeTag || activeAuthor);
   const paginationItems = buildPaginationItems(currentPage, totalPages);
   const showFeaturedSpotlight =
-    featuredPosts.length > 0 && !activeCategoryName && !searchQuery.trim() && currentPage === 1;
+    featuredPosts.length > 0 && !hasActiveFilter && !searchQuery.trim() && currentPage === 1;
+
+  const seoTitle = activeCategoryName
+    ? `${activeCategoryName} Archives - Eon8`
+    : activeTag
+      ? `${activeTag.label} Articles & Guides | EON8 Blog`
+      : activeAuthor
+        ? `${activeAuthor.name} — Author Archive | EON8 Blog`
+        : 'Digital Marketing Blogs & Social Media Blogs Provider in Chennai';
+
+  const seoDescription = activeTag
+    ? activeTag.description
+    : activeAuthor
+      ? activeAuthor.bio
+      : 'Stay updated with the latest news, events, and other interesting information on Digital Marketing, Amazon Advertising, Web Development, ORM and much more!';
+
+  const heroBadge = activeTag
+    ? 'Topic Archive'
+    : activeAuthor
+      ? activeAuthor.role
+      : 'EON8 Knowledge Hub';
+
+  const heroHeading =
+    activeCategoryName ||
+    (activeTag ? activeTag.label : activeAuthor ? activeAuthor.name : 'Insights, Playbooks & Growth Research');
+
+  const heroSubtitle = activeTag
+    ? activeTag.description
+    : activeAuthor
+      ? activeAuthor.bio
+      : `Explore ${publishedPosts.length} in-depth articles covering SEO, AI Agents, Performance Marketing, Reputation Management, and Web3 growth.`;
 
   return (
     <div className="bg-background text-foreground">
-      <PageSeo
-        title={
-          activeCategoryName
-            ? `${activeCategoryName} Archives - Eon8`
-            : 'Digital Marketing Blogs & Social Media Blogs Provider in Chennai'
-        }
-        description="Stay updated with the latest news, events, and other interesting information on Digital Marketing, Amazon Advertising, Web Development, ORM and much more!"
-      />
+      <PageSeo title={seoTitle} description={seoDescription} />
 
       {/* 1. Hero Header */}
       <ServiceHeroSection
         theme="brand"
         layout="centered"
-        badge="EON8 Knowledge Hub"
-        heading={activeCategoryName || 'Insights, Playbooks & Growth Research'}
-        paragraphs={[
-          `Explore ${publishedPosts.length} in-depth articles covering SEO, AI Agents, Performance Marketing, Reputation Management, and Web3 growth.`,
-        ]}
+        badge={heroBadge}
+        heading={heroHeading}
+        paragraphs={[heroSubtitle]}
       />
 
       {/* 2. Search & Category Filter Bar */}
@@ -152,7 +222,7 @@ export function BlogListPage() {
               />
             </div>
 
-            {activeCategoryName && (
+            {hasActiveFilter && (
               <Link
                 to="/blog"
                 className="inline-flex items-center gap-2 text-sm font-bold text-[#0053C6] dark:text-sky-400 hover:text-[#FD5900] no-underline"
@@ -167,7 +237,7 @@ export function BlogListPage() {
             <Link
               to="/blog"
               className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap border transition-colors no-underline ${
-                !activeCategoryName
+                !hasActiveFilter
                   ? 'bg-[#FD5900] text-white border-[#FD5900]'
                   : 'bg-card text-muted-foreground border-border hover:text-foreground'
               }`}

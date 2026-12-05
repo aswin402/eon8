@@ -22,6 +22,8 @@ const MIME_TYPES: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
+  '.xsl': 'application/xslt+xml; charset=utf-8',
+  '.rss': 'application/rss+xml; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
@@ -37,7 +39,9 @@ const MIME_TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
 };
-const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.xml', '.txt', '.svg']);
+const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.xml', '.xsl', '.rss', '.txt', '.svg']);
+const LEGACY_SITEMAP_RE = /^(sitemap[_-]index|[a-z0-9_-]+-sitemap\d*|wp-sitemap(-[a-z0-9_-]+)?)\.xml$/i;
+const FEED_PATH_RE = /^(feed|comments\/feed|.+\/feed)\/?$/i;
 
 /** Resolves a URL path inside a base folder, refusing anything that escapes it. */
 function resolveInside(baseDir: string, relPath: string): string | null {
@@ -217,7 +221,7 @@ const server = http.createServer(async (req, res) => {
         return;
       }
     }
-    if (rel === 'sitemap.xml') {
+    if (rel === 'sitemap.xml' || (LEGACY_SITEMAP_RE.test(rel) && !isDistFile(rel))) {
       let staticXml = '';
       try {
         staticXml = fs.readFileSync(path.join(DIST_DIR, 'sitemap.xml'), 'utf-8');
@@ -230,6 +234,27 @@ const server = http.createServer(async (req, res) => {
         const body = encoding === 'gzip' ? zlib.gzipSync(xml) : encoding === 'br' ? zlib.brotliCompressSync(xml) : xml;
         res.writeHead(200, {
           'Content-Type': 'application/xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+          'Content-Length': body.length,
+          ...(encoding ? { 'Content-Encoding': encoding, Vary: 'Accept-Encoding' } : {}),
+        });
+        res.end(req.method === 'HEAD' ? undefined : body);
+        return;
+      }
+    }
+    if (FEED_PATH_RE.test(rel)) {
+      let rssXml = '';
+      try {
+        rssXml = fs.readFileSync(path.join(DIST_DIR, 'feed.xml'), 'utf-8');
+      } catch {
+        // fall through if not built yet
+      }
+      if (rssXml) {
+        const buf = Buffer.from(rssXml, 'utf-8');
+        const encoding = encodingFor(req);
+        const body = encoding === 'gzip' ? zlib.gzipSync(buf) : encoding === 'br' ? zlib.brotliCompressSync(buf) : buf;
+        res.writeHead(200, {
+          'Content-Type': 'application/rss+xml; charset=utf-8',
           'Cache-Control': 'public, max-age=300',
           'Content-Length': body.length,
           ...(encoding ? { 'Content-Encoding': encoding, Vary: 'Accept-Encoding' } : {}),

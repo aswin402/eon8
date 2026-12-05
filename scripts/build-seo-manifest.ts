@@ -3,6 +3,16 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ALL_SERVICE_SLUGS } from '../src/pages/services/types.ts';
 import { BLOG_CATEGORIES_LIST, BLOG_POSTS_SUMMARIES } from '../src/pages/blog/blogIndexData.ts';
+import { BLOG_AUTHOR_ARCHIVES, BLOG_TAG_SLUGS, resolveTagArchive } from '../src/pages/blog/blogArchives.ts';
+import {
+  LEGACY_BLOG_PAGE_ROUTES,
+  LEGACY_CATEGORY_PAGE_ROUTES,
+  LEGACY_CORE_PAGE_ROUTES,
+  LEGACY_CRYPTO_PAGE_ROUTES,
+  LEGACY_NFT_COMMUNITY_PAGE_ROUTES,
+  LEGACY_NFT_PAGE_ROUTES,
+  LEGACY_SERVICE_PAGE_ROUTES,
+} from '../src/lib/legacyPageRoutes.ts';
 import { policyPagesData } from '../src/pages/policy/policyPagesData.ts';
 import { cryptoMarketingAgencyData } from '../src/pages/crypto/data/cryptoMarketingAgencyData.ts';
 import { ieoListingData } from '../src/pages/crypto/data/ieoListingData.ts';
@@ -402,120 +412,62 @@ async function buildManifest(): Promise<void> {
     if (catSlug) blogCategories[catSlug] = catName;
   }
 
-  // 8. Legacy WordPress Server-Side 301 Redirects (synced with App.tsx)
-  const redirects: Record<string, string> = {
-    '2020/08/26/orm-personal-branding-service-industry': '/blog/orm-personal-branding-service-industry',
-    '2020/09/01/eon8-helps-in-removing-negative-reviews': '/blog/eon8-helps-in-removing-negative-reviews',
-    'bring-your-brand-to-life-with-ai-avatars': '/blog/ai-avatar-video-agency',
-    'digital-marketing-service-chennai': '/digital-marketing-agency-in-chennai',
-    'fix-google-autofill-auto-suggests': '/clean-negative-search-results',
-    'game-marketing-agency': '/game-marketing-agency-video-mobile-gaming',
-    'how-do-the-negative-reviews-affect-your-company': '/blog/negative-reviews-affect-your-company',
-    'instagram-marketing-agency': '/instagram-marketing-agency-services-instagram',
-    'instagram-marketing-company-in-chennai': '/instagram-marketing-agency-services-instagram',
-    'link-building-services': '/link-building-services-for-high-rankings',
-    'linkedin-marketing-agency': '/linkedin-marketing-agency-chennai-services',
-    'mobile-seo-agency': '/mobile-seo-agency-eon8-seo-services',
-    'online-reputation-management-services': '/online-reputation-management-agency',
-    'online-reputation-monitoring': '/online-reputation-management-agency',
-    orm: '/online-reputation-management-agency',
-    'remove-complaints': '/google-complaint-removal',
-    'remove-complaints-from-google-search-results': '/remove-complaints-from-google-search',
-    'remove-negative-reviews': '/remove-negative-reviews-back',
-    'remove-online-complaints': '/consumer-complaints-removal',
-    'reputation-management': '/reputation-management-services',
-    'safeguarding-repairing-reputation': '/reputation-management-services',
-    'search-engine-marketing': '/search-engine-marketing-service-chennai',
-    'search-engine-optimization': '/search-engine-optimization-services-seo',
-    'search-engine-optimization-service-chennai': '/search-engine-optimization-services-chennai',
-    'search-engine-optimization-services': '/search-engine-optimization-services-seo',
-    'social-media-brand-management-agency': '/social-media-brand-management-agency-chennai',
-    'social-media-management-agency': '/social-media-management-agency-chennai',
-    'social-media-marketing': '/social-media-marketing-company-chennai',
-    'social-media-marketing-agency-chennai': '/social-media-marketing-company-chennai',
-    'web-design-development': '/web-design-development-services-chennai',
-    'web-design-development-service-chennai': '/web-design-development-services-chennai',
-    'what-are-negative-links-and-how-are-they-affecting-the-orm': '/blog/negative-links-in-orm',
-    'youtube-marketing-company': '/youtube-marketing-company-chennai-eon8',
-    'influencer-marketing-services-new': '/influencer-marketing-agency',
-    'influencer-marketing-services-test': '/influencer-marketing-agency',
-    'influencer-marketing-test': '/influencer-marketing-agency',
-    'ecommerce-services-test': '/ecommerce-website-development-services',
-    'nft-marketing-test': '/nft-marketing-services',
-    'nft-test': '/nft-marketing-services',
-    'chatgpt-ads-agency/index.html': '/chatgpt-ads-agency',
-    'chatgpt-ads-agency/blog.html': '/chatgpt-ads-agency/blog',
-    'chatgpt-ads-agency/education.html': '/chatgpt-ads-agency/education',
-    // Imported Rank Math & 404-log redirects (synced with App.tsx)
-    '47879-2': '/immersive-vr-marketing',
-    'ai-agent-development-services-2': '/ai-agent-development-services',
-    'ai-agent-development-services__trashed/ai-agent-development-services': '/ai-agent-development-services',
-    'ai-avatar-video-creation-agency': '/blog/ai-avatar-video-agency',
-    'ai-video-creation-services': '/ai-video-creation',
-    'android-apps-marketing-services': '/android-apps-marketing-services-marketing',
-    'android-game-marketing-services': '/android-game-marketing-services-eon8-marketing',
-    'apple-app-store-optimization': '/apple-app-store-optimization-services-ios',
-    'augmented-reality-agency-2': '/augmented-reality-agency',
-    'augument-reality': '/augmented-reality-agency',
-    'blog-kaito-new-battleground-for-ai-web3': '/blog/kaito-new-battleground-ai-web3',
-    'bmw-enters-the-nft-market-by-filing-nft-metaverse-trademarks-for-their-brand': '/blog/bmw-files-nft-brand-metaverse',
-    'break-language-barriers-translate-your-videos-with-ease': '/blog/ai-video-translation-agency',
-    'bring-conversations-to-life-with-interactive-ai-avatars': '/blog/interactive-ai-avatars',
-    'bring-every-message-to-life-with-personalized-ai-videos': '/blog/personalized-ai-videos',
-    'business-operations-agents-the-new-operating-system-for-high-performance-enterprises': '/blog/business-operations-agent-enterprise-automation',
-    'category/digital-marketing/instagram-marketing': '/category/instagram-marketing',
-    'coca-cola-and-crypto-com-teams-up-to-launch-fifa-world-cup-nfts': '/blog/coca-cola-launchs-fifa-wc-nfts',
-    'consumercomplaints-in-removal': '/consumer-complaints-removal',
-    'contact-us': '/contact',
-    contactus: '/contact',
-    'content-marketing-services-strategies-that-drive-organic-traffic-and-leads': '/blog/content-marketing-strategies-drive-organic-traffic-leads',
-    'content-operations-agents-the-ai-backbone-powering-faster-smarter-content-workflows-in-2026': '/blog/content-operations-agent-ai-workflows-2026',
-    'crm-software-development-trends-that-are-reshaping-customer-centric-businesses-in-2026': '/blog/crm-software-development-trends-2026',
-    'crypto-influencer-marketing-2': '/crypto-influencer-marketing',
-    'crypto-kol-agency-2': '/crypto-kol-agency',
-    'ecommerce-development-services': '/ecommerce-website-development-services',
-    'erp-software-development-in-2026-building-intelligent-scalable-business-operations-for-future-growth': '/blog/erp-software-development',
-    'essential-tips-to-get-your-brands-instagram-profile-verified': '/blog/get-your-brand-instagram-profile-verified',
-    'google-ads-agency-strategies-that-generate-high-quality-leads-in-2026': '/blog/google-ads-strategies-high-quality-leads',
-    'how-google-business-profile-optimization-services-increase-local-customer-calls': '/blog/google-business-profile-optimization-increases-customer-calls',
-    'https-www-eon8-com-ai-personalization-inside-consumer-mind': '/blog/ai-personalization-inside-consumer-mind',
-    'https-www-eon8-com-get-verified-on-opensea': '/blog/get-verified-on-opensea',
-    'https-www-eon8-com-vibe-marketing-emotion-over-algorithms': '/blog/vibe-marketing-emotion-over-algorithms',
-    'immersive-vr-marketing-2': '/immersive-vr-marketing',
-    'influencer-marketing-services': '/influencer-marketing-agency',
-    'kaito-ai-leaderboard-marketers-2025': '/blog/kaito-ai-leaderboard-marketers-in-2025',
-    'linkedin-marketing-agency-guide-linkedin-marketing-for-b2b-companies-a-complete-growth-guide': '/blog/linkedin-marketing-for-b2b-companies-growth-guide',
-    m: '/metaverse',
-    'nft-gane-discord-marketing': '/nft-game-discord-marketing',
-    'nft-influencer-marketing-services': '/nft-influencer-marketing-agency',
-    'nft-marketing-promotion': '/nft-marketing-services',
-    'nft-pr-services-2': '/nft-pr-services',
-    'nft-twitter-marketing-2': '/nft-twitter-marketing',
-    'online-reputation-management-agency-2': '/online-reputation-management-agency',
-    'online-reputation-management-services-protecting-your-brand-in-the-digital-age': '/blog/online-reputation-management-protecting-your-brand',
-    'online-reputation-management-the-key-to-stand-ahead-of-your-competitors-online': '/blog/online-reputation-management-guide',
-    'orm-is-an-expedient-ladder-to-business-success-heres-how-and-why': '/blog/orm-business-success',
-    'performance-marketing-agency-guide-performance-marketing-vs-traditional-marketing-which-works-better': '/blog/performance-marketing-vs-traditional-marketing',
-    'personalized-ai-agents-in-2026-building-intelligent-digital-experiences-that-adapt-to-every-user': '/blog/personalized-ai-agent',
-    'reddit-community-building': '/reddit-community-marketing-agency',
-    'responsive-web-design-development': '/web-design-development-services-chennai',
-    'safeguarding-repairing-reputation-chennai': '/online-reputation-management-agency',
-    'sales-and-lead-generation-agents-building-an-always-on-revenue-engine-with-ai-in-2026': '/blog/sales-and-lead-generation-agent',
-    'search-engine-optimization-service': '/search-engine-optimization-services-seo',
-    'smart-bidding-vs-manual-2025-showdown': '/blog/smart-bidding-vs-manual',
-    'social-ar': '/social-ar-solutions',
-    socialar: '/social-ar-solutions',
-    'top-10-crypto-nft-marketing-agencies-that-guarantee-success': '/blog/top-crypto-nft-marketing-agencies',
-    'top-10-nft-marketing-agencies-of-2022': '/blog/top-10-nft-marketing-agencies-2022',
-    'top-3d-nft-art-designers-on-dribble-you-can-follow-for-inspiration': '/blog/top-3d-nft-art-designers',
-    'top-ido-agencies-you-should-follow-in-2023': '/blog/top-ido-agencies-you-should-follow-2023',
-    'top-technical-seo-errors-agencies-make': '/blog/technical-seo-errors',
-    'twitter-marketing-agency-in-chennai': '/twitter-marketing-agency-in-chennai-marketing',
-    'twitter-trending': '/twitter-trending-services',
-    vr: '/vr-product-marketing',
-    'website-design-company-insights-website-design-mistakes-that-reduce-leads-and-conversions': '/blog/website-design-mistakes-reduce-leads-conversions',
-    'youtube-marketing-agency-guide-youtube-marketing-strategies-to-increase-brand-awareness': '/blog/youtube-marketing-strategies-brand-awareness',
-  };
+  // 8. Register all direct native React legacy pages, blog aliases, tag & author archives (zero redirect pages)
+  for (const [from, target] of [
+    ...LEGACY_SERVICE_PAGE_ROUTES,
+    ...LEGACY_CRYPTO_PAGE_ROUTES,
+    ...LEGACY_NFT_PAGE_ROUTES,
+    ...LEGACY_NFT_COMMUNITY_PAGE_ROUTES,
+    ...LEGACY_CORE_PAGE_ROUTES,
+  ]) {
+    if (pages[target] && !pages[from]) {
+      addPage(from, { ...pages[target], inSitemap: false });
+    }
+  }
+
+  for (const [from, catSlug] of LEGACY_CATEGORY_PAGE_ROUTES) {
+    const catName = blogCategories[catSlug] || catSlug;
+    addPage(from, {
+      title: `${catName} Articles & Guides | EON8 Blog`,
+      description: `Read EON8 articles, case studies, and playbooks on ${catName}.`,
+      canonicalPath: `/category/${catSlug}`,
+      inSitemap: false,
+    });
+  }
+
+  for (const [from, postSlug] of LEGACY_BLOG_PAGE_ROUTES) {
+    const post = blogPosts[postSlug];
+    if (post && !pages[from]) {
+      addPage(from, {
+        title: post.metaTitle,
+        description: post.description,
+        canonicalPath: `/blog/${post.slug}`,
+        ogImage: post.ogImage,
+        inSitemap: false,
+      });
+    }
+  }
+
+  for (const tagSlug of BLOG_TAG_SLUGS) {
+    const tag = resolveTagArchive(tagSlug);
+    addPage(`tag/${tag.slug}`, {
+      title: `${tag.label} Articles & Guides | EON8 Blog`,
+      description: tag.description,
+      canonicalPath: `/tag/${tag.slug}`,
+      inSitemap: false,
+    });
+  }
+
+  for (const author of Object.values(BLOG_AUTHOR_ARCHIVES)) {
+    addPage(`author/${author.slug}`, {
+      title: `${author.name} — Author Archive | EON8 Blog`,
+      description: author.bio,
+      canonicalPath: `/author/${author.slug}`,
+      inSitemap: false,
+    });
+  }
+
+  const redirects: Record<string, string> = {};
 
   const manifest: SeoManifest = {
     generatedAt: new Date().toISOString(),
@@ -530,8 +482,47 @@ async function buildManifest(): Promise<void> {
   fs.mkdirSync(DIST_DIR, { recursive: true });
   const outPath = path.join(DIST_DIR, 'seo-manifest.json');
   fs.writeFileSync(outPath, `${JSON.stringify(manifest)}\n`, 'utf-8');
+
+  // Also emit real RSS 2.0 XML feed for /feed/ and /comments/feed/
+  const xmlEscape = (s: string) =>
+    s
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  const rssItems = BLOG_POSTS_SUMMARIES.slice(0, 50)
+    .map((p) => {
+      const link = `${BASE_URL}/blog/${p.slug}/`;
+      const pubDate = p.dateIso ? new Date(`${p.dateIso}T00:00:00Z`).toUTCString() : new Date().toUTCString();
+      return `    <item>
+      <title>${xmlEscape(p.title)}</title>
+      <link>${xmlEscape(link)}</link>
+      <guid isPermaLink="true">${xmlEscape(link)}</guid>
+      <pubDate>${pubDate}</pubDate>
+      <category>${xmlEscape(p.category || 'Digital Marketing')}</category>
+      <description>${xmlEscape(p.excerpt || p.title)}</description>
+    </item>`;
+    })
+    .join('\n');
+  const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>EON8 Digital Marketing, AI &amp; Web3 Blog</title>
+    <link>${BASE_URL}/blog/</link>
+    <description>Latest articles and growth guides on Digital Marketing, AI Agents, SEO, ORM, Paid Media, and Web3 from EON8.</description>
+    <language>en-us</language>
+    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+    <atom:link href="${BASE_URL}/feed/" rel="self" type="application/rss+xml" />
+${rssItems}
+  </channel>
+</rss>
+`;
+  fs.writeFileSync(path.join(DIST_DIR, 'feed.xml'), rssXml, 'utf-8');
+  fs.writeFileSync(path.join(ROOT_DIR, 'public', 'feed.xml'), rssXml, 'utf-8');
+
   console.log(
-    `Generated SEO manifest at ${outPath} (${Object.keys(pages).length} pages, ${Object.keys(blogPosts).length} blog posts, ${Object.keys(redirects).length} redirects)`
+    `Generated SEO manifest at ${outPath} (${Object.keys(pages).length} pages, ${Object.keys(blogPosts).length} blog posts, ${Object.keys(redirects).length} redirects) + RSS feed.xml`
   );
 }
 

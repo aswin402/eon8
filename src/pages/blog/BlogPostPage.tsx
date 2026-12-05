@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Calendar, Clock, Eye, Pencil, Tag, User } from 'lucide-react';
 import { LeadCaptureCard, PageSeo } from '@/components/sections';
 import {
@@ -32,7 +32,7 @@ export function BlogPostPage({ slug: propSlug }: BlogPostPageProps) {
   const [searchParams] = useSearchParams();
   const isPreviewParam = searchParams.get('preview') === '1';
 
-  const activeSlug = (propSlug || paramSlug || '').replace(/^\/+|\/+$/g, '');
+  const rawSlug = (propSlug || paramSlug || '').replace(/^\/+|\/+$/g, '');
 
   const publicReady = useBlogCmsStore((s) => s.publicReady);
   const publishedPosts = useBlogCmsStore((s) => s.publishedPosts);
@@ -44,6 +44,8 @@ export function BlogPostPage({ slug: propSlug }: BlogPostPageProps) {
   const initPublic = useBlogCmsStore((s) => s.initPublic);
   const checkSession = useBlogCmsStore((s) => s.checkSession);
   const loadPostForDisplay = useBlogCmsStore((s) => s.loadPostForDisplay);
+
+  const activeSlug = slugRedirects[rawSlug] || rawSlug;
 
   const [loaded, setLoaded] = useState<{
     key: string;
@@ -57,8 +59,6 @@ export function BlogPostPage({ slug: propSlug }: BlogPostPageProps) {
     }
   }, [initPublic, checkSession, isPreviewParam]);
 
-  const redirectTarget = slugRedirects[activeSlug];
-
   const summary = useMemo(() => {
     if (isPreviewParam && session.authenticated) {
       const draftOrPub = adminPosts.find((p) => p.slug === activeSlug);
@@ -70,7 +70,7 @@ export function BlogPostPage({ slug: propSlug }: BlogPostPageProps) {
   const loadKey = `${activeSlug}:${isPreviewParam && session.authenticated ? 'preview' : 'pub'}:${summary?.updatedAt || ''}`;
 
   useEffect(() => {
-    if (!activeSlug || redirectTarget) return;
+    if (!activeSlug) return;
     let cancelled = false;
     loadPostForDisplay(activeSlug, isPreviewParam).then((data) => {
       if (!cancelled) {
@@ -80,7 +80,7 @@ export function BlogPostPage({ slug: propSlug }: BlogPostPageProps) {
     return () => {
       cancelled = true;
     };
-  }, [activeSlug, redirectTarget, isPreviewParam, loadKey, loadPostForDisplay]);
+  }, [activeSlug, isPreviewParam, loadKey, loadPostForDisplay]);
 
   const currentIndex = useMemo(
     () => (summary ? publishedPosts.findIndex((p) => p.slug === summary.slug) : -1),
@@ -95,10 +95,6 @@ export function BlogPostPage({ slug: propSlug }: BlogPostPageProps) {
     currentIndex > 0 ? publishedPosts[currentIndex - 1] : undefined;
 
   const recentSidebarPosts = useMemo(() => publishedPosts.slice(0, 6), [publishedPosts]);
-
-  if (redirectTarget && redirectTarget !== activeSlug) {
-    return <Navigate to={`/blog/${redirectTarget}`} replace />;
-  }
 
   const currentPost = loaded?.key === loadKey ? loaded.post : null;
   const isLoading = !publicReady || loaded?.key !== loadKey;

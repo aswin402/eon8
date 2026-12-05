@@ -91,12 +91,6 @@ function absoluteUrl(u: string | undefined, fallback: string): string {
   return `${siteOrigin()}${s.startsWith('/') ? s : `/${s}`}`;
 }
 
-/** Adds the trailing slash to an internal redirect target (not to files or query URLs). */
-function withSlash(target: string): string {
-  if (!target.startsWith('/') || target.includes('?') || /\.[a-z0-9]{2,5}$/i.test(target)) return target;
-  return target === '/' ? '/' : `${target.replace(/\/+$/, '')}/`;
-}
-
 // --- Live blog catalogue (manifest posts + admin changes) -----------------------
 
 interface LivePost extends ManifestPost {
@@ -203,67 +197,14 @@ async function catalog(m: SeoManifest): Promise<Catalog> {
   return value;
 }
 
-// --- Legacy WordPress redirects ------------------------------------------------
-
-const blogRootRedirect = () => env('BLOG_ROOT_REDIRECT', 'true').toLowerCase() !== 'false';
-
-/** WordPress / Rank Math sitemap file names (lower-case, no leading slash). */
-const LEGACY_SITEMAP_RE = /^(sitemap[_-]index|[a-z0-9_-]+-sitemap\d*|wp-sitemap(-[a-z0-9_-]+)?)\.xml$/;
+// --- Direct native page resolution (zero automatic redirect pages) -------------
 
 /**
- * Permanent redirects for old WordPress URL patterns: ?p=<id>, feeds, author and
- * tag archives, renamed pages, and posts that used to live at /<slug>/ (now
- * /blog/<slug>/). Admin-managed redirects are checked before this.
+ * Legacy redirect hook retained for API compatibility. All legacy WordPress
+ * pages, blog slugs, tags, and authors are served directly as native React
+ * pages (200 OK) with canonical tags; only explicit admin redirects fire 301s.
  */
-export async function legacyRedirect(pathname: string, search: URLSearchParams): Promise<string | null> {
-  const key = normalizePath(pathname) || '/';
-  const clean = key.slice(1);
-  // Old sitemaps (Rank Math sitemap_index.xml, post-sitemap.xml, post-sitemap2.xml...
-  // and WordPress core wp-sitemap.xml / wp-sitemap-*.xml) -> the one sitemap here.
-  // Not their .xsl stylesheets: those stay 404 (an XSL request must not get XML back).
-  if (LEGACY_SITEMAP_RE.test(clean)) return '/sitemap.xml';
-
-  const m = loadSeoManifest();
-  if (!m) return null;
-
-  if (key === '/' && search.has('p')) {
-    const id = Number(search.get('p'));
-    const slug = Number.isFinite(id) ? (await catalog(m)).slugById.get(id) : undefined;
-    return slug ? withSlash(`/blog/${slug}`) : '/blog/';
-  }
-  if (/^(feed|comments\/feed|author|tag)(\/|$)/.test(clean) || /\/feed$/.test(clean)) {
-    // /<post>/feed -> the post itself; everything else -> the blog index.
-    const parent = clean.replace(/\/feed$/, '');
-    if (parent && parent !== clean && !parent.includes('/')) {
-      const post = (await catalog(m)).posts.get(parent);
-      if (post) return withSlash(`/blog/${post.slug}`);
-    }
-    return '/blog/';
-  }
-  const fixed = m.redirects[clean];
-  if (fixed) return withSlash(fixed);
-
-  if (clean && !clean.includes('/') && !m.pages[clean]) {
-    const c = await catalog(m);
-    const to = c.renamed.get(clean);
-    if (to && to.toLowerCase() !== clean) return withSlash(`/blog/${to}`);
-    const post = c.posts.get(clean);
-    if (post && blogRootRedirect()) return withSlash(`/blog/${post.slug}`);
-  }
-  const blog = clean.match(/^blog\/([^/]+)$/);
-  if (blog) {
-    const to = (await catalog(m)).renamed.get(blog[1]);
-    if (to && to.toLowerCase() !== blog[1]) return withSlash(`/blog/${to}`);
-  }
-  // Older WordPress permalinks seen in the live 404 log: dated post URLs
-  // (/2020/08/28/<slug>/) and /blog-<slug>. Only redirect when the post exists.
-  const legacyPost = clean.match(/^\d{4}\/\d{2}\/\d{2}\/([^/]+)$/) || clean.match(/^blog-([^/]+)$/);
-  if (legacyPost) {
-    const c = await catalog(m);
-    const slug = c.renamed.get(legacyPost[1]) ?? legacyPost[1];
-    const post = c.posts.get(slug.toLowerCase());
-    if (post) return withSlash(`/blog/${post.slug}`);
-  }
+export async function legacyRedirect(_pathname: string, _search: URLSearchParams): Promise<string | null> {
   return null;
 }
 
@@ -335,9 +276,44 @@ export async function routeMeta(pathname: string, search: URLSearchParams, statu
     };
   }
 
-  const blog = clean.match(/^blog\/([^/]+)$/) || (!clean.includes('/') ? [clean, clean] : null);
+  const tag = clean.match(/^tag\/([^/]+)(?:\/page\/(\d+))?$/);
+  if (tag) {
+    const baseTagPage = m.pages[`tag/${tag[1]}`];
+    if (baseTagPage) {
+      const n = tag[2] ? Number(tag[2]) : 1;
+      return {
+        title: n > 1 ? `${baseTagPage.title} — Page ${n}` : baseTagPage.title,
+        description: baseTagPage.description,
+        canonicalUrl: canonicalFor(n <= 1 ? `/tag/${tag[1]}` : key),
+        ogImage: m.defaultOgImage,
+        noIndex: false,
+      };
+    }
+  }
+
+  const author = clean.match(/^author\/([^/]+)(?:\/page\/(\d+))?$/);
+  if (author) {
+    const baseAuthorPage = m.pages[`author/${author[1]}`];
+    if (baseAuthorPage) {
+      const n = author[2] ? Number(author[2]) : 1;
+      return {
+        title: n > 1 ? `${baseAuthorPage.title} — Page ${n}` : baseAuthorPage.title,
+        description: baseAuthorPage.description,
+        canonicalUrl: canonicalFor(n <= 1 ? `/author/${author[1]}` : key),
+        ogImage: m.defaultOgImage,
+        noIndex: false,
+      };
+    }
+  }
+
+  const blog =
+    clean.match(/^blog\/([^/]+)$/) ||
+    clean.match(/^\d{4}\/\d{2}\/\d{2}\/([^/]+)$/) ||
+    clean.match(/^blog-([^/]+)$/) ||
+    (!clean.includes('/') ? [clean, clean] : null);
   if (blog && blog[1]) {
-    const post = c.posts.get(blog[1]);
+    const resolvedSlug = c.renamed.get(blog[1]) ?? blog[1];
+    const post = c.posts.get(resolvedSlug.toLowerCase());
     if (post) {
       return {
         title: post.metaTitle,

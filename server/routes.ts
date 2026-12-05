@@ -16,6 +16,8 @@ interface Manifest {
   paths: Set<string>;
   blogSlugs: Set<string>;
   categorySlugs: Set<string>;
+  tagSlugs: Set<string>;
+  authorSlugs: Set<string>;
 }
 
 const MANIFEST_FILE = path.join(ROOT_DIR, 'dist', 'route-manifest.json');
@@ -28,11 +30,15 @@ function loadManifest(): Manifest | null {
       paths: string[];
       blogSlugs: string[];
       categorySlugs: string[];
+      tagSlugs?: string[];
+      authorSlugs?: string[];
     };
     manifest = {
       paths: new Set(raw.paths),
       blogSlugs: new Set(raw.blogSlugs),
       categorySlugs: new Set(raw.categorySlugs),
+      tagSlugs: new Set(raw.tagSlugs ?? []),
+      authorSlugs: new Set(raw.authorSlugs ?? []),
     };
   } catch {
     console.warn('[routes] dist/route-manifest.json not found; unknown pages will return 200.');
@@ -97,10 +103,24 @@ export async function isKnownRoute(pathname: string): Promise<boolean> {
     return !db || db.categories.has(category[1]);
   }
 
+  const tag = key.match(/^\/tag\/([^/]+)(\/page\/\d+)?$/);
+  if (tag && m.tagSlugs.has(tag[1])) return true;
+
+  const author = key.match(/^\/author\/([^/]+)(\/page\/\d+)?$/);
+  if (author && m.authorSlugs.has(author[1])) return true;
+
   const blog = key.match(/^\/blog\/([^/]+)$/);
   if (blog) return isBlogSlug(blog[1], m);
 
-  // Root-level blog slugs (old WordPress post URLs) are rendered by the app.
+  // Dated legacy WordPress permalinks (/YYYY/MM/DD/<slug>) rendered directly as native React pages.
+  const dated = key.match(/^\/\d{4}\/\d{2}\/\d{2}\/([^/]+)$/);
+  if (dated) return isBlogSlug(dated[1], m);
+
+  // Legacy /blog-<slug> permalinks rendered directly as native React pages.
+  const blogPrefixed = key.match(/^\/blog-([^/]+)$/);
+  if (blogPrefixed) return isBlogSlug(blogPrefixed[1], m);
+
+  // Root-level blog slugs (old WordPress post URLs) are rendered directly by the app.
   const rootSlug = key.match(/^\/([^/]+)$/);
   if (rootSlug) return isBlogSlug(rootSlug[1], m);
 
