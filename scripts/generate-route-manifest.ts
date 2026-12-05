@@ -27,7 +27,7 @@ const paths = new Set<string>(['/']);
 
 // `path: 'about-us'` literals. Parameterised paths are handled as patterns by the server.
 for (const m of appSource.matchAll(/path:\s*'([^']+)'/g)) {
-  if (!m[1].includes(':') && m[1] !== '*') paths.add(normalize(m[1]));
+  if (!m[1].includes(':') && !m[1].includes('*')) paths.add(normalize(m[1]));
 }
 
 // Slug arrays used with `.map((slug) => ({ path: slug, ... }))`.
